@@ -4,6 +4,7 @@ import type { Execution, ModelCatalog, ModelKind } from './types/workflow';
 import AgentsPage from './pages/Agents/AgentsPage';
 import CharacterLibrary from './pages/Agents/CharacterLibrary';
 import ScriptLibrary from './pages/Agents/ScriptLibrary';
+import TopicCenter from './pages/Agents/TopicCenter';
 import AgentStudio from './pages/Agents/AgentStudio';
 import NovelList from './pages/Novel/NovelList';
 import NovelStudio from './pages/Novel/NovelStudio';
@@ -702,6 +703,7 @@ export default function App() {
             <Route path="/agents/custom/:id" element={<CustomAgentEditor />} />
             <Route path="/agents/characters" element={<CharacterLibrary />} />
             <Route path="/agents/scripts" element={<ScriptLibrary />} />
+            <Route path="/agents/topics" element={<TopicCenter />} />
             <Route path="/novel" element={<NovelList />} />
             <Route path="/novel/:id" element={<NovelStudio />} />
             <Route path="/agents/:id" element={<AgentStudio />} />

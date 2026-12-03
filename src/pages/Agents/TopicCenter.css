@@ -1,0 +1,144 @@
+.topic-tabs {
+  display: flex;
+  gap: 8px;
+  margin: 18px 0;
+}
+
+.topic-tabs button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 9px 16px;
+  border: 1px solid rgba(25, 59, 45, 0.16);
+  border-radius: 999px;
+  background: #fff;
+  color: #3f574b;
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.topic-tabs button[aria-selected="true"] {
+  border-color: #3f6b52;
+  background: #3f6b52;
+  color: #fff;
+}
+
+.topic-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.topic-item {
+  display: flex;
+  gap: 16px;
+  justify-content: space-between;
+  padding: 14px 16px;
+  border: 1px solid rgba(25, 59, 45, 0.1);
+  border-radius: 14px;
+  background: #fff;
+}
+
+.topic-item-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.topic-item-main h2 {
+  margin: 0;
+  font-size: 16px;
+  color: #193b2d;
+}
+
+.topic-item-main p {
+  margin: 6px 0;
+  color: #5d6f65;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.topic-item-main small {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  color: #7b8b82;
+  font-size: 12px;
+}
+
+.topic-item-main small a {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  color: #3f6b52;
+  text-decoration: none;
+}
+
+.topic-item-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: flex-start;
+}
+
+.topic-forms {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 16px;
+  margin-bottom: 18px;
+}
+
+.topic-form-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px;
+  border: 1px solid rgba(25, 59, 45, 0.1);
+  border-radius: 16px;
+  background: #fff;
+}
+
+.topic-form-card h2 {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-size: 15px;
+  color: #193b2d;
+}
+
+.topic-form-card label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 13px;
+  color: #3f574b;
+}
+
+.topic-form-card input,
+.topic-form-card textarea {
+  padding: 9px 12px;
+  border: 1px solid rgba(25, 59, 45, 0.18);
+  border-radius: 10px;
+  font: inherit;
+  color: #193b2d;
+}
+
+.topic-source-error {
+  color: #b4483f !important;
+}
+
+.topic-pick-line {
+  display: flex;
+  gap: 10px;
+  margin: 8px 0;
+  color: #3f574b;
+  font-size: 14px;
+}
+
+.topic-pick-line strong {
+  flex: 0 0 72px;
+  color: #7b8b82;
+  font-weight: 500;
+}

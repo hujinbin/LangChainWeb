@@ -11,6 +11,7 @@ import {
   FiRefreshCw,
   FiTrash2,
   FiFileText,
+  FiTrendingUp,
   FiUsers,
 } from 'react-icons/fi';
 import useAuthStore from '../../store/authStore';
@@ -159,6 +160,13 @@ export default function AgentsPage(): React.JSX.Element {
           <span>
             <strong>{t('剧本与分镜库', 'Script library')}</strong>
             <small>{t('保存剧本快照，一键导入新作品', 'Save script snapshots and import them into new projects')}</small>
+          </span>
+        </Link>
+        <Link to="/agents/topics" className="agent-asset-link">
+          <FiTrendingUp />
+          <span>
+            <strong>{t('情报台', 'Topic radar')}</strong>
+            <small>{t('聚合 RSS 与公众号主题，一键转选题', 'Aggregate RSS and WeChat topics into creative briefs')}</small>
           </span>
         </Link>
       </nav>
