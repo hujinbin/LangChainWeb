@@ -63,6 +63,8 @@ export interface NovelProject {
   synopsis: string;
   style: string;
   settings: NovelSettings;
+  knowledgeBaseIds?: string[];
+  rag?: { topK?: number; requireCitation?: boolean };
   outline: NovelOutline | null;
   settingCard?: NovelSettingCard | null;
   outlineHistory?: Array<{ outline: NovelOutline; savedAt: string }>;

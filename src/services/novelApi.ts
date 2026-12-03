@@ -84,6 +84,13 @@ async function unwrapBlob(request: Promise<AxiosResponse<Blob>>): Promise<Blob> 
 const base = '/api/aiAgents/novel';
 const path = (id: string): string => `${base}/projects/${encodeURIComponent(id)}`;
 
+export interface NovelRagPreview {
+  topK: number;
+  requireCitation: boolean;
+  context: string;
+  documents: Array<{ documentId: string; title: string; score: number; content: string }>;
+}
+
 export const novelAPI = {
   catalog: (signal?: AbortSignal): Promise<NovelCatalog> =>
     apiClient.get<Envelope<NovelCatalog>>(`${base}/catalog`, { signal }).then(unwrap),
@@ -94,6 +101,8 @@ export const novelAPI = {
         signal,
       })
       .then(unwrap),
+  previewRag: (id: string, query: string): Promise<NovelRagPreview> =>
+    apiClient.post<Envelope<NovelRagPreview>>(`${path(id)}/rag/preview`, { query }).then(unwrap),
   create: (input: NovelCreateInput): Promise<NovelProject> =>
     apiClient.post<Envelope<NovelProject>>(`${base}/projects`, input).then(unwrap),
   get: (id: string, signal?: AbortSignal): Promise<NovelProject> =>
