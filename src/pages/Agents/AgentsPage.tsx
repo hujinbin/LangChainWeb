@@ -103,7 +103,9 @@ export default function AgentsPage(): React.JSX.Element {
       const brief = character
         ? `沿用角色设定「${character.name}」：${character.appearance || character.description}`
         : undefined;
-      const project = await agentAPI.create(kind, undefined, brief);
+      const project = brief
+        ? await agentAPI.create(kind, undefined, brief)
+        : await agentAPI.create(kind);
       navigate(`/agents/${project.id}`);
     } catch (failure) {
       setError(errorMessage(failure));
@@ -167,6 +169,13 @@ export default function AgentsPage(): React.JSX.Element {
           <span>
             <strong>{t('情报台', 'Topic radar')}</strong>
             <small>{t('聚合 RSS 与公众号主题，一键转选题', 'Aggregate RSS and WeChat topics into creative briefs')}</small>
+          </span>
+        </Link>
+        <Link to="/agents/studio" className="agent-asset-link">
+          <FiFilm />
+          <span>
+            <strong>{t('视频制作台', 'Production desk')}</strong>
+            <small>{t('跨作品查看进度，批量重试并进入剪辑', 'Track production across projects and retry failed scenes')}</small>
           </span>
         </Link>
       </nav>

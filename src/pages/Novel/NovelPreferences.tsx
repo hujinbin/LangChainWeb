@@ -26,6 +26,7 @@ export default function NovelPreferences({ project, disabled, save }: {
   const [previewQuery, setPreviewQuery] = useState('');
   const [preview, setPreview] = useState<NovelRagPreview | null>(null);
   const [previewing, setPreviewing] = useState(false);
+  const [kbNotice, setKbNotice] = useState('');
 
   useEffect(() => {
     if (!open) return;
@@ -62,6 +63,20 @@ export default function NovelPreferences({ project, disabled, save }: {
       setError(errorMessage(cause));
     } finally {
       setPreviewing(false);
+    }
+  };
+
+  const saveSettingToKb = async () => {
+    if (!knowledgeBaseIds.length) {
+      setError(t('请先选择知识库', 'Select a knowledge base first'));
+      return;
+    }
+    setError('');
+    try {
+      await novelAPI.settingToKb(project.id, knowledgeBaseIds[0]);
+      setKbNotice(t('设定卡已写入知识库', 'Setting saved to the knowledge base'));
+    } catch (cause) {
+      setError(errorMessage(cause));
     }
   };
 
@@ -126,6 +141,14 @@ export default function NovelPreferences({ project, disabled, save }: {
             <p>{doc.content}</p>
           </article>)}
         </div>}
+        <div className="novel-rag-preview-bar">
+          <button className="btn btn-default" type="button"
+            disabled={!knowledgeBaseIds.length || !project.settingCard}
+            onClick={() => void saveSettingToKb()}>
+            {t('把设定卡写入知识库', 'Save setting to knowledge base')}
+          </button>
+          {kbNotice && <span className="novel-rag-hint">{kbNotice}</span>}
+        </div>
       </fieldset>
       <button className="btn btn-primary" type="button" disabled={!catalog?.models.text.length}
         onClick={() => save({ synopsis, style, settings, knowledgeBaseIds, rag })}>{t('保存作品设置', 'Save project settings')}</button>

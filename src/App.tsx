@@ -6,6 +6,7 @@ import CharacterLibrary from './pages/Agents/CharacterLibrary';
 import ScriptLibrary from './pages/Agents/ScriptLibrary';
 import TopicCenter from './pages/Agents/TopicCenter';
 import EditStudio from './pages/Agents/EditStudio';
+import StudioPage from './pages/Agents/StudioPage';
 import AgentStudio from './pages/Agents/AgentStudio';
 import NovelList from './pages/Novel/NovelList';
 import NovelStudio from './pages/Novel/NovelStudio';
@@ -705,6 +706,7 @@ export default function App() {
             <Route path="/agents/characters" element={<CharacterLibrary />} />
             <Route path="/agents/scripts" element={<ScriptLibrary />} />
             <Route path="/agents/topics" element={<TopicCenter />} />
+            <Route path="/agents/studio" element={<StudioPage />} />
             <Route path="/agents/:id/editor" element={<EditStudio />} />
             <Route path="/novel" element={<NovelList />} />
             <Route path="/novel/:id" element={<NovelStudio />} />

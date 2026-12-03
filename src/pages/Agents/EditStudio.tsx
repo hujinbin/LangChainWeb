@@ -98,18 +98,21 @@ export default function EditStudio(): React.JSX.Element {
       created.forEach((url) => URL.revokeObjectURL(url));
       setVideoUrls({});
     };
-  }, [project?.id, assetKey]);
+  }, [project?.id, project?.assets, assetKey]);
+
+  const renderProjectId = project?.id;
+  const renderStatus = project?.render?.status;
 
   useEffect(() => {
-    if (!project?.render || !['queued', 'running'].includes(project.render.status)) return;
+    if (!renderProjectId || !renderStatus || !['queued', 'running'].includes(renderStatus)) return;
     const timer = window.setInterval(() => {
       editorAPI
-        .status(project.id)
+        .status(renderProjectId)
         .then((result) => setProject((value) => (value ? { ...value, render: result.render } : value)))
         .catch(() => {});
     }, 2000);
     return () => window.clearInterval(timer);
-  }, [project?.id, project?.render?.status]);
+  }, [renderProjectId, renderStatus]);
 
   const videoTrack = project?.timeline?.tracks.find((track) => track.type === 'video');
   const subtitleTrack = project?.timeline?.tracks.find((track) => track.type === 'subtitle');
@@ -133,7 +136,7 @@ export default function EditStudio(): React.JSX.Element {
     if (!video || !activeClip) return;
     video.currentTime = activeClip.in;
     setCurrent(activeClip.start);
-  }, [activeClip?.id]);
+  }, [activeClip]);
 
   const mutateTimeline = (mutator: (tracks: EditorTrack[]) => EditorTrack[]) => {
     setProject((value) => {

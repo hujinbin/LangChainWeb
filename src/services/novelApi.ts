@@ -103,6 +103,11 @@ export const novelAPI = {
       .then(unwrap),
   previewRag: (id: string, query: string): Promise<NovelRagPreview> =>
     apiClient.post<Envelope<NovelRagPreview>>(`${path(id)}/rag/preview`, { query }).then(unwrap),
+  settingToKb: (id: string, datasetId: string): Promise<{ documentId: string; name: string; datasetId: string }> =>
+    apiClient.post<Envelope<{ documentId: string; name: string; datasetId: string }>>(
+      `${path(id)}/setting-to-kb`,
+      { datasetId }
+    ).then(unwrap),
   create: (input: NovelCreateInput): Promise<NovelProject> =>
     apiClient.post<Envelope<NovelProject>>(`${base}/projects`, input).then(unwrap),
   get: (id: string, signal?: AbortSignal): Promise<NovelProject> =>

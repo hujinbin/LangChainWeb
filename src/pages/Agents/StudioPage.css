@@ -1,0 +1,61 @@
+.studio-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 12px;
+  margin: 18px 0;
+}
+
+.studio-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 14px 16px;
+  border: 1px solid rgba(25, 59, 45, 0.1);
+  border-radius: 14px;
+  background: #fff;
+}
+
+.studio-stat strong {
+  font-size: 24px;
+  color: #193b2d;
+}
+
+.studio-stat span {
+  color: #7b8b82;
+  font-size: 12px;
+}
+
+.studio-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 16px;
+}
+
+.studio-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid rgba(25, 59, 45, 0.1);
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 10px 28px rgba(25, 59, 45, 0.05);
+}
+
+.studio-card h2 {
+  margin: 8px 0 6px;
+  font-size: 17px;
+  color: #193b2d;
+}
+
+.studio-card small {
+  color: #7b8b82;
+  font-size: 12px;
+}
+
+.studio-card footer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: auto;
+}
