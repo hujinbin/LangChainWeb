@@ -2,6 +2,7 @@ import { normalizeError } from './types/api';
 import type { IconType } from 'react-icons';
 import type { Execution, ModelCatalog, ModelKind } from './types/workflow';
 import AgentsPage from './pages/Agents/AgentsPage';
+import CharacterLibrary from './pages/Agents/CharacterLibrary';
 import AgentStudio from './pages/Agents/AgentStudio';
 import NovelList from './pages/Novel/NovelList';
 import NovelStudio from './pages/Novel/NovelStudio';
@@ -698,6 +699,7 @@ export default function App() {
             <Route path="/agents" element={<AgentsPage />} />
             <Route path="/agents/custom/new" element={<CustomAgentEditor />} />
             <Route path="/agents/custom/:id" element={<CustomAgentEditor />} />
+            <Route path="/agents/characters" element={<CharacterLibrary />} />
             <Route path="/novel" element={<NovelList />} />
             <Route path="/novel/:id" element={<NovelStudio />} />
             <Route path="/agents/:id" element={<AgentStudio />} />

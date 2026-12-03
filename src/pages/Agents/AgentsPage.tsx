@@ -10,6 +10,7 @@ import {
   FiPlus,
   FiRefreshCw,
   FiTrash2,
+  FiUsers,
 } from 'react-icons/fi';
 import useAuthStore from '../../store/authStore';
 import { agentAPI } from '../../services/agentApi';
@@ -112,6 +113,15 @@ export default function AgentsPage(): React.JSX.Element {
           <i /> {t("从想法到分镜，再到成品", "From idea to storyboard to final work")}
         </span>
       </header>
+      <nav className="agent-asset-nav" aria-label={t('创作资产', 'Creative assets')}>
+        <Link to="/agents/characters" className="agent-asset-link">
+          <FiUsers />
+          <span>
+            <strong>{t('角色库', 'Character library')}</strong>
+            <small>{t('沉淀角色设定与参考图，跨作品复用', 'Reuse characters and references across projects')}</small>
+          </span>
+        </Link>
+      </nav>
       {error && !deleting && (
         <div className="agent-error" role="alert">
           {error}

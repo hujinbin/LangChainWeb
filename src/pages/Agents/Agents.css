@@ -1203,3 +1203,39 @@
   border-color: var(--color-primary);
   background: var(--color-primary);
 }
+.agent-asset-nav {
+  margin: 20px 0 4px;
+}
+.agent-asset-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 18px;
+  border: 1px solid var(--agent-line);
+  border-radius: 16px;
+  background: #fff;
+  color: var(--agent-ink);
+  text-decoration: none;
+  box-shadow: 0 8px 24px rgba(25, 59, 45, 0.05);
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+.agent-asset-link:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 12px 28px rgba(25, 59, 45, 0.1);
+}
+.agent-asset-link svg {
+  font-size: 20px;
+  color: var(--agent-green);
+}
+.agent-asset-link span {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.agent-asset-link strong {
+  font-size: 14px;
+}
+.agent-asset-link small {
+  color: var(--agent-muted);
+  font-size: 12px;
+}

@@ -15,10 +15,12 @@ import {
   FiSave,
   FiSend,
   FiSquare,
+  FiUser,
   FiZap,
 } from 'react-icons/fi';
 import useAuthStore from '../../store/authStore';
 import { agentAPI, downloadBlob } from '../../services/agentApi';
+import { characterAPI } from '../../services/characterApi';
 import SendToPublisher from '../../components/SendToPublisher';
 import { storyboardResultDraft } from '../../publishing/resultDrafts';
 import type {
@@ -300,6 +302,7 @@ export default function AgentStudio(): React.JSX.Element {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  const [characterSaved, setCharacterSaved] = useState(false);
   const [tab, setTab] = useState<'storyboard' | 'preview'>('storyboard');
   const [exporting, setExporting] = useState(false);
   const [directorOpen, setDirectorOpen] = useState(true);
@@ -505,6 +508,18 @@ export default function AgentStudio(): React.JSX.Element {
       if (!session.signal.aborted) setBusy(false);
     }
   };
+  const saveCharacter = async () => {
+    if (!project) return;
+    setError('');
+    try {
+      await characterAPI.saveFromProject(project.id);
+      setCharacterSaved(true);
+      setNotice(t('角色已保存到角色库，新作品可直接复用', 'Character saved. Reuse it in a new project.'));
+    } catch (failure) {
+      setError(errorMessage(failure));
+    }
+  };
+
   const exportFile = async (format: AgentExportFormat | 'comic' | 'video') => {
     const session = sessionController.current;
     if (!project || !session || session.signal.aborted) return;
@@ -620,6 +635,13 @@ export default function AgentStudio(): React.JSX.Element {
             onClick={() => void save()}
           >
             <FiSave /> {t("保存", "Save")}
+          </button>
+          <button
+            className="btn btn-default"
+            disabled={disabled || !project.draft?.character || characterSaved}
+            onClick={() => void saveCharacter()}
+          >
+            <FiUser /> {characterSaved ? t("已存入角色库", "Saved to library") : t("沉淀为角色", "Save as character")}
           </button>
           {active ? (
             <button
