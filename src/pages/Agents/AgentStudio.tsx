@@ -15,6 +15,7 @@ import {
   FiSave,
   FiSend,
   FiFileText,
+  FiScissors,
   FiSquare,
   FiUser,
   FiZap,
@@ -666,6 +667,11 @@ export default function AgentStudio(): React.JSX.Element {
           >
             <FiFileText /> {scriptSaved ? t("已存入剧本库", "Saved to library") : t("存为剧本", "Save script")}
           </button>
+          {!!project.results?.length && (
+            <Link className="btn btn-default" to={`/agents/${project.id}/editor`}>
+              <FiScissors /> {t("本机剪辑", "Edit video")}
+            </Link>
+          )}
           {active ? (
             <button
               className="btn btn-default"
