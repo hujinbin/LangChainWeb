@@ -10,10 +10,13 @@ import {
   FiPlus,
   FiRefreshCw,
   FiTrash2,
+  FiFileText,
   FiUsers,
 } from 'react-icons/fi';
 import useAuthStore from '../../store/authStore';
 import { agentAPI } from '../../services/agentApi';
+import { characterAPI } from '../../services/characterApi';
+import type { AgentCharacter } from '../../types/character';
 import type { AgentCatalog, AgentKind, AgentProject } from '../../types/agent';
 import {
   AgentArtwork,
@@ -41,6 +44,22 @@ export default function AgentsPage(): React.JSX.Element {
   const [category, setCategory] = useState<CategoryFilter>('all');
   const choices = { all: t('全部', 'All'), text: t('文本', 'Text'), image: t('文生图', 'Text to image'), video: t('生视频', 'Video generation') };
   const requestVersion = useRef(0);
+  const [characters, setCharacters] = useState<AgentCharacter[]>([]);
+  const [picker, setPicker] = useState<AgentKind | null>(null);
+  useEffect(() => {
+    if (!loggedIn) {
+      setCharacters([]);
+      return;
+    }
+    const controller = new AbortController();
+    characterAPI
+      .list({ page: 1, pageSize: 60 }, controller.signal)
+      .then((result) => {
+        if (!controller.signal.aborted) setCharacters(result.items);
+      })
+      .catch(() => {});
+    return () => controller.abort();
+  }, [loggedIn]);
   const load = useCallback(
     async (signal?: AbortSignal) => {
       const version = ++requestVersion.current;
@@ -72,7 +91,7 @@ export default function AgentsPage(): React.JSX.Element {
     void load(controller.signal);
     return () => controller.abort();
   }, [load]);
-  const create = async (kind: AgentKind) => {
+  const create = async (kind: AgentKind, character?: AgentCharacter | null) => {
     if (!loggedIn) {
       navigate('/login');
       return;
@@ -80,13 +99,27 @@ export default function AgentsPage(): React.JSX.Element {
     setCreating(kind);
     setError('');
     try {
-      const project = await agentAPI.create(kind);
+      const brief = character
+        ? `沿用角色设定「${character.name}」：${character.appearance || character.description}`
+        : undefined;
+      const project = await agentAPI.create(kind, undefined, brief);
       navigate(`/agents/${project.id}`);
     } catch (failure) {
       setError(errorMessage(failure));
     } finally {
       setCreating(null);
     }
+  };
+  const beginCreate = (kind: AgentKind) => {
+    if (!loggedIn) {
+      navigate('/login');
+      return;
+    }
+    if (characters.length) {
+      setPicker(kind);
+      return;
+    }
+    void create(kind);
   };
   const remove = async () => {
     if (!deleting) return;
@@ -119,6 +152,13 @@ export default function AgentsPage(): React.JSX.Element {
           <span>
             <strong>{t('角色库', 'Character library')}</strong>
             <small>{t('沉淀角色设定与参考图，跨作品复用', 'Reuse characters and references across projects')}</small>
+          </span>
+        </Link>
+        <Link to="/agents/scripts" className="agent-asset-link">
+          <FiFileText />
+          <span>
+            <strong>{t('剧本与分镜库', 'Script library')}</strong>
+            <small>{t('保存剧本快照，一键导入新作品', 'Save script snapshots and import them into new projects')}</small>
           </span>
         </Link>
       </nav>
@@ -160,7 +200,7 @@ export default function AgentsPage(): React.JSX.Element {
               className="btn btn-primary"
               type="button"
               disabled={creating !== null}
-              onClick={() => void create('cloud-comic')}
+              onClick={() => beginCreate('cloud-comic')}
             >
               {creating === 'cloud-comic' ? t("正在创建…", "Creating…") : t("开始画一个故事", "Start a comic")}
               <FiArrowUpRight />
@@ -186,7 +226,7 @@ export default function AgentsPage(): React.JSX.Element {
               className="btn btn-primary"
               type="button"
               disabled={creating !== null}
-              onClick={() => void create('life-story')}
+              onClick={() => beginCreate('life-story')}
             >
               {creating === 'life-story' ? t("正在创建…", "Creating…") : t("开启一段人生", "Start a life story")}
               <FiArrowUpRight />
@@ -367,6 +407,57 @@ export default function AgentsPage(): React.JSX.Element {
               onClick={() => void remove()}
             >
               {t("确认删除", "Delete")}
+            </button>
+          </div>
+        </KnowledgeModal>
+      )}
+      {picker && (
+        <KnowledgeModal
+          title={t("选择一个角色", "Choose a character")}
+          onClose={() => setPicker(null)}
+          busy={creating !== null}
+        >
+          <p className="agent-delete-description">
+            {t(
+              "从角色库带入人物设定，生成时保持外观一致；也可以跳过。",
+              "Bring in a character to keep appearances consistent, or skip."
+            )}
+          </p>
+          <div className="agent-character-picker">
+            {characters.map((character) => (
+              <button
+                key={character.id}
+                type="button"
+                className="agent-character-option"
+                onClick={() => {
+                  const kind = picker as AgentKind;
+                  setPicker(null);
+                  void create(kind, character);
+                }}
+              >
+                <strong>{character.name}</strong>
+                <small>
+                  {character.description ||
+                    character.appearance ||
+                    t("暂无描述", "No description")}
+                </small>
+              </button>
+            ))}
+          </div>
+          <div className="agent-delete-actions">
+            <button className="btn btn-default" type="button" onClick={() => setPicker(null)}>
+              {t("取消", "Cancel")}
+            </button>
+            <button
+              className="btn btn-primary"
+              type="button"
+              onClick={() => {
+                const kind = picker as AgentKind;
+                setPicker(null);
+                void create(kind);
+              }}
+            >
+              {t("不使用角色", "Skip")}
             </button>
           </div>
         </KnowledgeModal>

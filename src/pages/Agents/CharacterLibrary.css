@@ -219,3 +219,29 @@
   gap: 10px;
   margin-top: 8px;
 }
+
+.script-card-body {
+  padding-top: 18px;
+}
+
+.script-agent-tag {
+  display: inline-block;
+  margin-bottom: 8px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #eef5ea;
+  color: #3f6b52;
+  font-size: 12px;
+}
+
+.character-modal-card select {
+  display: block;
+  width: 100%;
+  margin-top: 6px;
+  padding: 10px 12px;
+  border: 1px solid rgba(25, 59, 45, 0.18);
+  border-radius: 10px;
+  background: #fff;
+  color: #193b2d;
+  font: inherit;
+}

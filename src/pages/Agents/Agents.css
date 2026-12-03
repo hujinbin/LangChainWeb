@@ -1239,3 +1239,34 @@
   color: var(--agent-muted);
   font-size: 12px;
 }
+.agent-character-picker {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 10px;
+  max-height: 320px;
+  margin: 12px 0;
+  overflow: auto;
+}
+.agent-character-option {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px;
+  border: 1px solid var(--agent-line);
+  border-radius: 12px;
+  background: #fff;
+  color: var(--agent-ink);
+  text-align: left;
+  cursor: pointer;
+}
+.agent-character-option:hover {
+  border-color: var(--agent-green);
+}
+.agent-character-option small {
+  display: -webkit-box;
+  overflow: hidden;
+  color: var(--agent-muted);
+  font-size: 12px;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}

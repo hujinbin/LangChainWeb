@@ -14,6 +14,7 @@ import {
   FiRefreshCw,
   FiSave,
   FiSend,
+  FiFileText,
   FiSquare,
   FiUser,
   FiZap,
@@ -21,6 +22,7 @@ import {
 import useAuthStore from '../../store/authStore';
 import { agentAPI, downloadBlob } from '../../services/agentApi';
 import { characterAPI } from '../../services/characterApi';
+import { scriptAPI } from '../../services/scriptApi';
 import SendToPublisher from '../../components/SendToPublisher';
 import { storyboardResultDraft } from '../../publishing/resultDrafts';
 import type {
@@ -303,6 +305,7 @@ export default function AgentStudio(): React.JSX.Element {
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [characterSaved, setCharacterSaved] = useState(false);
+  const [scriptSaved, setScriptSaved] = useState(false);
   const [tab, setTab] = useState<'storyboard' | 'preview'>('storyboard');
   const [exporting, setExporting] = useState(false);
   const [directorOpen, setDirectorOpen] = useState(true);
@@ -520,6 +523,19 @@ export default function AgentStudio(): React.JSX.Element {
     }
   };
 
+  const saveScript = async () => {
+    if (!project) return;
+    setError('');
+    try {
+      const draft = project.draft as { title?: string } | null;
+      await scriptAPI.saveFromProject(project.id, { name: draft?.title || project.name });
+      setScriptSaved(true);
+      setNotice(t('剧本快照已保存，可在剧本库导入其他作品', 'Snapshot saved to the script library.'));
+    } catch (failure) {
+      setError(errorMessage(failure));
+    }
+  };
+
   const exportFile = async (format: AgentExportFormat | 'comic' | 'video') => {
     const session = sessionController.current;
     if (!project || !session || session.signal.aborted) return;
@@ -642,6 +658,13 @@ export default function AgentStudio(): React.JSX.Element {
             onClick={() => void saveCharacter()}
           >
             <FiUser /> {characterSaved ? t("已存入角色库", "Saved to library") : t("沉淀为角色", "Save as character")}
+          </button>
+          <button
+            className="btn btn-default"
+            disabled={disabled || !project.draft?.scenes?.length || scriptSaved}
+            onClick={() => void saveScript()}
+          >
+            <FiFileText /> {scriptSaved ? t("已存入剧本库", "Saved to library") : t("存为剧本", "Save script")}
           </button>
           {active ? (
             <button

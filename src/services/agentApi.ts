@@ -110,9 +110,9 @@ export const agentAPI = {
         Envelope<AgentPage>
       >('/api/aiAgents/projects', { params: { page, pageSize: 20, agentId }, signal })
       .then(unwrap),
-  create: (agentId: AgentKind, name?: string): Promise<AgentProject> =>
+  create: (agentId: AgentKind, name?: string, brief?: string): Promise<AgentProject> =>
     apiClient
-      .post<Envelope<AgentProject>>('/api/aiAgents/projects', { agentId, name })
+      .post<Envelope<AgentProject>>('/api/aiAgents/projects', { agentId, name, brief })
       .then(unwrap),
   get: (id: string, signal?: AbortSignal): Promise<AgentProject> =>
     apiClient.get<Envelope<AgentProject>>(path(id), { signal }).then(unwrap),
