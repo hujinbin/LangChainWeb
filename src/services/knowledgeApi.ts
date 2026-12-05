@@ -11,6 +11,8 @@ import type {
   KnowledgeDocument,
   KnowledgeImportInput,
   KnowledgePage,
+  RecallEvaluationInput,
+  RecallEvaluationResult,
   RetrievalResult,
 } from '../types/knowledge';
 
@@ -183,6 +185,19 @@ export const knowledgeAPI = {
         timeout: 60000,
         ...options,
       })
+      .then(unwrap)
+      .catch(rejectRequest),
+  evaluate: (
+    id: string,
+    data: RecallEvaluationInput,
+    options: AxiosRequestConfig = {}
+  ) =>
+    apiClient
+      .post<ApiEnvelope<RecallEvaluationResult>>(
+        `${basePath(id)}/evaluate`,
+        data,
+        { timeout: 180000, ...options }
+      )
       .then(unwrap)
       .catch(rejectRequest),
 };

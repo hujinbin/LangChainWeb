@@ -73,6 +73,45 @@ export interface RetrievalResult {
   documents: Citation[];
 }
 
+export type RecallExpectation =
+  | string
+  | { text: string }
+  | { answer: string }
+  | { documentId: string; chunkIndex?: number };
+
+export interface RecallCaseInput {
+  query: string;
+  expected: RecallExpectation | RecallExpectation[];
+}
+
+export interface RecallEvaluationInput {
+  cases: RecallCaseInput[];
+  topK?: number;
+  scoreThreshold?: number;
+}
+
+export interface RecallCaseResult {
+  query: string;
+  hit: boolean;
+  matched: string[];
+  retrieved: Array<{
+    documentId: string;
+    chunkIndex: number;
+    title?: string;
+    score: number;
+  }>;
+}
+
+export interface RecallEvaluationResult {
+  datasetId: string;
+  total: number;
+  hits: number;
+  recall: number;
+  topK: number;
+  scoreThreshold: number;
+  cases: RecallCaseResult[];
+}
+
 export interface KnowledgeImportInput {
   name: string;
   text: string;
