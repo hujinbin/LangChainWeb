@@ -71,7 +71,7 @@ export default function AgentsPage(): React.JSX.Element {
         const [available, list] = await Promise.all([
           agentAPI.catalog(signal),
           category === 'text' ? Promise.resolve({ items: [], total: 0 }) :
-            agentAPI.list(page, signal, category === 'image' ? 'cloud-comic' : category === 'video' ? 'life-story' : undefined),
+            agentAPI.list(page, signal, category === 'image' ? 'cloud-comic' : category === 'video' ? 'video' : undefined),
         ]);
         if (signal?.aborted || version !== requestVersion.current) return;
         setCatalog(available);
@@ -250,6 +250,32 @@ export default function AgentsPage(): React.JSX.Element {
             </button>
           </div>
         </article>}
+        {(category === 'all' || category === 'video') && <article className="agent-preset life">
+          <AgentArtwork kind="life" />
+          <div className="agent-preset-body">
+            <span className="agent-kicker">
+              <FiFilm /> {t("励志视频智能体", "Motivation agent")}
+            </span>
+            <h2>{t("励志短片", "Motivational Shorts")}</h2>
+            <p>
+              {t("输入一个主题，自动写出从自我怀疑到坚持行动的文案，配上统一的简笔画人物插图、逐段配音和底部字幕，合成完整短片。", "Enter a theme to generate motivational copy, consistent character illustrations, voiceover and subtitles, then assemble a complete short video.")}
+            </p>
+            <div className="agent-tags">
+              <span>{t("主题生成文案", "Theme to script")}</span>
+              <span>{t("人物插图", "Character art")}</span>
+              <span>{t("自动配音", "Auto voiceover")}</span>
+            </div>
+            <button
+              className="btn btn-primary"
+              type="button"
+              disabled={creating !== null}
+              onClick={() => beginCreate('motivation-quote')}
+            >
+              {creating === 'motivation-quote' ? t("正在创建…", "Creating…") : t("生成励志短片", "Create a motivational short")}
+              <FiArrowUpRight />
+            </button>
+          </div>
+        </article>}
         {(category === 'all' || category === 'text') && <article className="agent-preset novel">
           <span className="agent-preset-novel-art" aria-hidden="true">
             <FiBookOpen />
@@ -338,7 +364,9 @@ export default function AgentsPage(): React.JSX.Element {
                   <span className="agent-kicker">
                     {project.agentId === 'cloud-comic'
                       ? t("云朵漫画", "Cloud Comic")
-                      : t("人生副本", "Life Story")}
+                      : project.agentId === 'motivation-quote'
+                        ? t("励志短片", "Motivational Shorts")
+                        : t("人生副本", "Life Story")}
                   </span>
                   <h3>{project.name}</h3>
                   <p>

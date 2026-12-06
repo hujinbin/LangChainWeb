@@ -838,6 +838,16 @@
   width: 100%;
   font-size: 11px;
 }
+.agent-scene-audio {
+  padding: 10px 0;
+}
+
+.agent-scene-audio audio {
+  display: block;
+  width: 100%;
+  height: 36px;
+}
+
 .agent-scene-error {
   color: #a05c43;
   background: #fdf5ec;

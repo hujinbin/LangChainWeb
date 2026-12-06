@@ -100,7 +100,7 @@ test('output filters apply to presets and server-paginated projects in both lang
   try {
     fireEvent.click(screen.getByRole('button', { name: 'Video generation' }));
     expect(screen.getByRole('heading', { name: 'Life Story' })).toBeInTheDocument();
-    expect(api.list).toHaveBeenLastCalledWith(1, expect.anything(), 'life-story');
+    expect(api.list).toHaveBeenLastCalledWith(1, expect.anything(), 'video');
     fireEvent.click(screen.getByRole('button', { name: 'Text' }));
     expect(screen.getByRole('button', { name: 'Text' })).toHaveAttribute('aria-pressed', 'true');
     expect(screen.getByRole('link', { name: 'View my novels' })).toHaveAttribute('href', '/novel');

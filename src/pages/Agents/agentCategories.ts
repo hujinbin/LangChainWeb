@@ -14,7 +14,7 @@ export function presetCategory(id: string, declared?: unknown): OutputCategory {
   const category = outputCategory(declared);
   if (category) return category;
   if (id === 'cloud-comic') return 'image';
-  if (id === 'life-story') return 'video';
+  if (id === 'life-story' || id === 'motivation-quote') return 'video';
   return 'text';
 }
 

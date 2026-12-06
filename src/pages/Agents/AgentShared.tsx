@@ -31,6 +31,8 @@ const LABELS: Record<string, string> = {
   designing: '正在构思分镜',
   image: '正在绘制画面',
   images: '正在绘制画面',
+  image_generation: '正在绘制人物插图',
+  audio_generation: '正在生成配音',
   video: '正在生成视频',
   submitting: '正在提交分镜',
   submitting_video: '正在提交分镜',
@@ -98,10 +100,12 @@ export function AgentArtwork({
 export function AgentMedia({
   url,
   video = false,
+  audio = false,
   alt = '',
 }: {
   url?: string;
   video?: boolean;
+  audio?: boolean;
   alt?: string;
 }): React.JSX.Element {
   const [source, setSource] = useState('');
@@ -140,9 +144,13 @@ export function AgentMedia({
             ? '正在载入素材…'
             : video
               ? '等待生成分镜视频'
-              : '等待绘制画面'}
+              : audio
+                ? '等待生成配音'
+                : '等待绘制画面'}
       </div>
     );
+  if (audio)
+    return <audio src={source} controls preload="metadata" aria-label={alt || '分镜配音'} onError={() => setFailed(true)} />;
   return video ? (
     <video
       src={source}

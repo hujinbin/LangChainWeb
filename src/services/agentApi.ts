@@ -104,7 +104,7 @@ export const agentAPI = {
     apiClient
       .get<Envelope<AgentCatalog>>('/api/aiAgents/catalog', { signal })
       .then(unwrap),
-  list: (page = 1, signal?: AbortSignal, agentId?: AgentKind): Promise<AgentPage> =>
+  list: (page = 1, signal?: AbortSignal, agentId?: AgentKind | 'video'): Promise<AgentPage> =>
     apiClient
       .get<
         Envelope<AgentPage>

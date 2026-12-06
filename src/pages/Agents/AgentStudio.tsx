@@ -128,6 +128,7 @@ function SceneEditor({
   scene,
   result,
   comic,
+  motivation,
   disabled,
   onChange,
   onRegenerate,
@@ -135,13 +136,14 @@ function SceneEditor({
   scene: AgentScene;
   result?: AgentSceneResult;
   comic: boolean;
+  motivation: boolean;
   disabled: boolean;
   onChange: (value: Partial<AgentScene>) => void;
   onRegenerate: () => void;
 }): React.JSX.Element {
   const t = useLabels();
   return (
-    <article className={`agent-scene-card ${comic ? 'comic' : 'life'}`}>
+    <article className={`agent-scene-card ${comic || motivation ? 'comic' : 'life'}`}>
       <div className="agent-scene-top">
         <span>{scene.stage || scene.title || t("连续分镜", "Storyboard")}</span>
         <span
@@ -156,15 +158,15 @@ function SceneEditor({
               : t("等待生成", "Waiting")}
         </span>
       </div>
-      {comic && (
+      {(comic || motivation) && (
         <p className="agent-comic-caption">
           {scene.caption || t("写一句和画面呼应的短文案", "Write a caption for this panel")}
         </p>
       )}
       <div className="agent-scene-media">
         <AgentMedia
-          url={comic ? result?.imageUrl : result?.videoUrl || result?.imageUrl}
-          video={!comic && (!result?.imageUrl || Boolean(result?.videoUrl))}
+          url={comic || motivation ? result?.imageUrl : result?.videoUrl || result?.imageUrl}
+          video={!comic && !motivation && (!result?.imageUrl || Boolean(result?.videoUrl))}
           alt={scene.title || scene.caption}
         />
       </div>
@@ -190,6 +192,44 @@ function SceneEditor({
               onChange={(event) => onChange({ caption: event.target.value })}
             />
           </label>
+        ) : motivation ? (
+          <>
+            <label>
+              {t("底部字幕", "Subtitle")} <small>{t("4–80 字", "4–80 characters")}</small>
+              <textarea
+                aria-label={`${scene.id} 画面文案`}
+                rows={2}
+                value={scene.caption}
+                disabled={disabled}
+                maxLength={80}
+                onChange={(event) => onChange({ caption: event.target.value })}
+              />
+            </label>
+            <label>
+              {t("配音文案", "Voiceover script")}
+              <textarea
+                aria-label={`${scene.id} 旁白`}
+                rows={3}
+                value={scene.narration}
+                disabled={disabled}
+                maxLength={1000}
+                onChange={(event) => onChange({ narration: event.target.value })}
+              />
+            </label>
+            <label>
+              {t("时长", "Duration")}
+              <select
+                aria-label={`${scene.id} 时长`}
+                value={scene.durationSeconds}
+                disabled={disabled}
+                onChange={(event) => onChange({ durationSeconds: Number(event.target.value) })}
+              >
+                {Array.from({ length: 9 }, (_, index) => index + 4).map((seconds) => (
+                  <option key={seconds} value={seconds}>{seconds} {t("秒", "seconds")}</option>
+                ))}
+              </select>
+            </label>
+          </>
         ) : (
           <>
             <label>
@@ -237,7 +277,7 @@ function SceneEditor({
         )}
         <details>
           <summary>{t("调整画面提示词", "Edit image prompt")}</summary>
-          {(comic || scene.imagePrompt) && (
+          {(comic || motivation || scene.imagePrompt) && (
             <label>
               {t("图片描述", "Image description")}
               <textarea
@@ -252,7 +292,7 @@ function SceneEditor({
               />
             </label>
           )}
-          {!comic && (
+          {!comic && !motivation && (
             <label>
               {t("视频动作与镜头", "Video motion and framing")}
               <textarea
@@ -268,6 +308,11 @@ function SceneEditor({
             </label>
           )}
         </details>
+        {motivation && result?.audioUrl && (
+          <div className="agent-scene-audio">
+            <AgentMedia audio url={result.audioUrl} alt={`${scene.title || scene.caption} 配音`} />
+          </div>
+        )}
         {result?.error && (
           <p className="agent-scene-error" role="alert">
             {errorMessage(new Error(result.error))}
@@ -283,7 +328,7 @@ function SceneEditor({
           onClick={onRegenerate}
         >
           <FiRefreshCw />
-          {comic ? t("重新绘制这一格", "Redraw panel") : t("重新生成这一镜", "Regenerate shot")}
+          {comic ? t("重新绘制这一格", "Redraw panel") : motivation ? t("重新生成插图与配音", "Regenerate art and voiceover") : t("重新生成这一镜", "Regenerate shot")}
         </button>
       </div>
     </article>
@@ -315,6 +360,7 @@ export default function AgentStudio(): React.JSX.Element {
   const active = project?.id === id && isActive(project.job?.status);
   const disabled = busy || active || exporting;
   const comic = project?.agentId === 'cloud-comic';
+  const motivation = project?.agentId === 'motivation-quote';
   const designed =
     project?.job?.kind === 'design' && project.job.status === 'completed';
   const dirty = Boolean(
@@ -641,7 +687,7 @@ export default function AgentStudio(): React.JSX.Element {
             />
           </div>
           <small>
-            {comic ? t("云朵漫画工作室", "Cloud Comic studio") : t("人生副本工作室", "Life Story studio")} <span>·</span>{' '}
+            {comic ? t("云朵漫画工作室", "Cloud Comic studio") : motivation ? t("励志短片工作室", "Motivational Shorts studio") : t("人生副本工作室", "Life Story studio")} <span>·</span>{' '}
             {dirty ? t("有未保存的修改", "Unsaved changes") : t("修改已保存", "Changes saved")}
           </small>
         </div>
@@ -667,7 +713,7 @@ export default function AgentStudio(): React.JSX.Element {
           >
             <FiFileText /> {scriptSaved ? t("已存入剧本库", "Saved to library") : t("存为剧本", "Save script")}
           </button>
-          {!!project.results?.length && (
+          {project.agentId === 'life-story' && !!project.results?.length && (
             <Link className="btn btn-default" to={`/agents/${project.id}/editor`}>
               <FiScissors /> {t("本机剪辑", "Edit video")}
             </Link>
@@ -691,7 +737,9 @@ export default function AgentStudio(): React.JSX.Element {
                 ? t("继续生成 / 合成", "Resume generation / assembly")
                 : comic
                   ? t("生成漫画画面", "Generate comic panels")
-                  : t("生成分镜视频", "Generate video shots")}
+                  : motivation
+                    ? t("生成插图、配音与短片", "Generate art, voiceover and video")
+                    : t("生成分镜视频", "Generate video shots")}
             </button>
           )}
         </div>
@@ -741,7 +789,9 @@ export default function AgentStudio(): React.JSX.Element {
               placeholder={
                 comic
                   ? t("例如：周一上班，想认真工作的小云朵被各种小事打断，最后学会给自己喘口气。", "For example, on Monday a little cloud tries to work, gets interrupted and learns to pause.")
-                  : t("例如：程序员的一生，从写出第一行代码，到中年转身，再到重新找到生活。", "For example, follow a programmer from their first line of code to a midlife change of career.")
+                  : motivation
+                    ? t("例如：坚持下去的意义。从想放弃的瞬间开始，用 6 段短片告诉正在努力的人，每一步都在靠近光。", "For example, the meaning of persistence: six scenes moving from wanting to quit toward hope and action.")
+                    : t("例如：程序员的一生，从写出第一行代码，到中年转身，再到重新找到生活。", "For example, follow a programmer from their first line of code to a midlife change of career.")
               }
               onChange={(event) => setBrief(event.target.value)}
             />
@@ -758,8 +808,8 @@ export default function AgentStudio(): React.JSX.Element {
                 }
               >
                 {Array.from(
-                  { length: comic ? 3 : 20 },
-                  (_, index) => index + (comic ? 3 : 1),
+                  { length: comic ? 3 : motivation ? 6 : 20 },
+                  (_, index) => index + (comic || motivation ? 3 : 1),
                 ).map((count) => (
                   <option key={count} value={count}>
                     {count} {comic ? t("格", "panels") : t("镜", "shots")}
@@ -777,7 +827,7 @@ export default function AgentStudio(): React.JSX.Element {
                   editSetting('aspectRatio', event.target.value)
                 }
               >
-                {(comic
+                {(comic || motivation
                   ? ['3:4', '1:1', '4:3', '16:9', '9:16']
                   : ['16:9', '9:16', '4:3', '1:1', '3:4', '21:9']
                 ).map((value) => (
@@ -838,7 +888,7 @@ export default function AgentStudio(): React.JSX.Element {
               ))}
             </select>
           </label>
-          {(comic || settings.generateSceneImages) && (
+          {(comic || motivation || settings.generateSceneImages) && (
             <>
               <label>
                 {t("图片模型", "Image model")}
@@ -874,7 +924,7 @@ export default function AgentStudio(): React.JSX.Element {
               </label>
             </>
           )}
-          {!comic && (
+          {!comic && !motivation && (
             <>
               <label>
                 {t("视频模型", "Video model")}
@@ -1103,6 +1153,7 @@ export default function AgentStudio(): React.JSX.Element {
                           (item) => item.sceneId === scene.id,
                         )}
                         comic={comic}
+                        motivation={motivation}
                         disabled={disabled}
                         onChange={(changes) => editScene(scene.id, changes)}
                         onRegenerate={() => void run(scene.id)}

@@ -1,4 +1,4 @@
-export type AgentKind = 'cloud-comic' | 'life-story';
+export type AgentKind = 'cloud-comic' | 'life-story' | 'motivation-quote';
 
 export interface AgentSettings {
   sceneCount: number;
@@ -37,6 +37,8 @@ export interface AgentSceneResult {
   imageUrl?: string;
   assetId?: string;
   sourceUrl?: string;
+  audioAssetId?: string;
+  audioUrl?: string;
   videoId?: string;
   videoUrl?: string;
   error?: string;
