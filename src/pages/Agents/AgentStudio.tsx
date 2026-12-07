@@ -3,6 +3,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import {
   FiArrowLeft,
+  FiBookOpen,
   FiCheck,
   FiChevronDown,
   FiCloud,
@@ -23,10 +24,12 @@ import {
 import useAuthStore from '../../store/authStore';
 import { agentAPI, downloadBlob } from '../../services/agentApi';
 import { characterAPI } from '../../services/characterApi';
+import { listKnowledgeBases } from '../../services/knowledgeApi';
 import { scriptAPI } from '../../services/scriptApi';
 import SendToPublisher from '../../components/SendToPublisher';
 import { storyboardResultDraft } from '../../publishing/resultDrafts';
 import type {
+  BookSummary,
   AgentCatalog,
   AgentDraft,
   AgentExportFormat,
@@ -35,6 +38,7 @@ import type {
   AgentSceneResult,
   AgentSettings,
 } from '../../types/agent';
+import type { KnowledgeBase } from '../../types/knowledge';
 import { AgentMedia, errorMessage, isActive, statusLabel } from './AgentShared';
 import { isVideoProject } from './agentCategories';
 import './Agents.css';
@@ -356,12 +360,19 @@ export default function AgentStudio(): React.JSX.Element {
   const [tab, setTab] = useState<'storyboard' | 'preview'>('storyboard');
   const [exporting, setExporting] = useState(false);
   const [directorOpen, setDirectorOpen] = useState(true);
+  const [bookName, setBookName] = useState('');
+  const [bookText, setBookText] = useState('');
+  const [bookBaseId, setBookBaseId] = useState('');
+  const [bookBases, setBookBases] = useState<KnowledgeBase[]>([]);
+  const [bookSummary, setBookSummary] = useState<BookSummary | null>(null);
+  const [bookBusy, setBookBusy] = useState('');
   const designController = useRef<AbortController | null>(null);
   const sessionController = useRef<AbortController | null>(null);
   const active = project?.id === id && isActive(project.job?.status);
   const disabled = busy || active || exporting;
   const comic = project?.agentId === 'cloud-comic';
-  const motivation = project?.agentId === 'motivation-quote';
+  const book = project?.agentId === 'book-summary';
+  const motivation = project?.agentId === 'motivation-quote' || book;
   const designed =
     project?.job?.kind === 'design' && project.job.status === 'completed';
   const dirty = Boolean(
@@ -377,7 +388,57 @@ export default function AgentStudio(): React.JSX.Element {
     setSettings(value.settings);
     setName(value.name);
     setBrief(value.brief);
+    setBookSummary(value.bookSummary || null);
+    setBookBaseId((value.knowledgeBaseIds || [])[0] || '');
   }, []);
+  useEffect(() => {
+    if (!book || !loggedIn) return;
+    const controller = new AbortController();
+    listKnowledgeBases({}, { signal: controller.signal })
+      .then((bases) => {
+        if (!controller.signal.aborted) setBookBases(bases.filter((base) => base.enabled !== false));
+      })
+      .catch(() => undefined);
+    return () => controller.abort();
+  }, [book, loggedIn]);
+  const importBook = async () => {
+    if (!bookText.trim()) {
+      setError(t("请先粘贴书籍原文", "Paste the book text first"));
+      return;
+    }
+    setBookBusy("import");
+    setError("");
+    setNotice("");
+    try {
+      const result = await agentAPI.importBook(id, {
+        name: bookName.trim() || name || undefined,
+        text: bookText,
+        datasetId: bookBaseId || undefined,
+      });
+      setBookText("");
+      setNotice(t(`已存入知识库：${result.name}（${result.chunkCount} 段）`, `Saved to knowledge base: ${result.name} (${result.chunkCount} chunks)`));
+      apply(await agentAPI.get(id));
+    } catch (failure) {
+      setError(errorMessage(failure));
+    } finally {
+      setBookBusy("");
+    }
+  };
+  const summarizeBook = async () => {
+    setBookBusy("summary");
+    setError("");
+    setNotice("");
+    try {
+      const result = await agentAPI.summarizeBook(id, {});
+      setBookSummary(result);
+      setNotice(t("已归纳书籍并写入讲书提纲，可以生成分镜了", "Book summarized and outline saved. You can now generate the storyboard."));
+      apply(await agentAPI.get(id));
+    } catch (failure) {
+      setError(errorMessage(failure));
+    } finally {
+      setBookBusy("");
+    }
+  };
   const load = useCallback(
     async (signal?: AbortSignal) => {
       if (!loggedIn) {
@@ -780,7 +841,9 @@ export default function AgentStudio(): React.JSX.Element {
             <h2>{t("创作导演", "Story director")}</h2>
           </div>
           <label>
-            {t("这次想讲什么故事？", "What story would you like to tell?")}
+            {book
+              ? t("想讲哪本书？重点讲什么？", "Which book, and what should the video focus on?")
+              : t("这次想讲什么故事？", "What story would you like to tell?")}
             <textarea
               aria-label={t("创作主题", "Story idea")}
               rows={4}
@@ -790,13 +853,97 @@ export default function AgentStudio(): React.JSX.Element {
               placeholder={
                 comic
                   ? t("例如：周一上班，想认真工作的小云朵被各种小事打断，最后学会给自己喘口气。", "For example, on Monday a little cloud tries to work, gets interrupted and learns to pause.")
-                  : motivation
+                  : book
+                    ? t("例如：用3分钟讲清《沉思录》如何面对逆境，重点讲它对当下生活的启发。", "For example, explain in three minutes how Meditations deals with adversity and what it means today.")
+                    : motivation
                     ? t("例如：坚持下去的意义。从想放弃的瞬间开始，用 6 段短片告诉正在努力的人，每一步都在靠近光。", "For example, the meaning of persistence: six scenes moving from wanting to quit toward hope and action.")
                     : t("例如：程序员的一生，从写出第一行代码，到中年转身，再到重新找到生活。", "For example, follow a programmer from their first line of code to a midlife change of career.")
               }
               onChange={(event) => setBrief(event.target.value)}
             />
           </label>
+          {book && (
+            <details className="agent-book-panel" open>
+              <summary>
+                <FiBookOpen /> {t("书籍资料与讲书提纲", "Book source and summary")}
+              </summary>
+              <label>
+                {t("书名", "Book title")}
+                <input
+                  value={bookName}
+                  maxLength={100}
+                  disabled={disabled}
+                  onChange={(event) => setBookName(event.target.value)}
+                  placeholder={name || t("例如：沉思录", "For example: Meditations")}
+                />
+              </label>
+              <label>
+                {t("书籍原文", "Book text")}
+                <textarea
+                  rows={6}
+                  value={bookText}
+                  maxLength={1000000}
+                  disabled={disabled}
+                  onChange={(event) => setBookText(event.target.value)}
+                  placeholder={t("粘贴书籍正文、章节或讲书素材，存入知识库后由模型归纳。", "Paste the book text or notes. It will be stored in the knowledge base before summarization.")}
+                />
+              </label>
+              <label>
+                {t("写入的知识库", "Knowledge base")}
+                <select
+                  value={bookBaseId}
+                  disabled={disabled}
+                  onChange={(event) => setBookBaseId(event.target.value)}
+                >
+                  <option value="">
+                    {t("自动创建专用书籍资料库", "Create a dedicated book knowledge base")}
+                  </option>
+                  {bookBases.map((base) => (
+                    <option key={base.id} value={base.id}>{base.name}</option>
+                  ))}
+                </select>
+              </label>
+              <div className="agent-book-actions">
+                <button
+                  className="btn btn-default"
+                  type="button"
+                  disabled={disabled || bookBusy === "import"}
+                  onClick={() => void importBook()}
+                >
+                  {bookBusy === "import" ? t("存入中…", "Saving…") : t("存入知识库", "Save to knowledge base")}
+                </button>
+                <button
+                  className="btn btn-default"
+                  type="button"
+                  disabled={disabled || bookBusy === "summary" || !project?.knowledgeBaseIds?.length}
+                  onClick={() => void summarizeBook()}
+                >
+                  {bookBusy === "summary" ? t("归纳中…", "Summarizing…") : t("归纳书籍", "Summarize book")}
+                </button>
+                <Link className="btn btn-default" to="/knowledge">
+                  {t("管理知识库", "Manage bases")}
+                </Link>
+              </div>
+              <small>
+                {t("已绑定 ", "Bound ")}
+                {project?.knowledgeBaseIds?.length || 0}
+                {t(" 个知识库。生成分镜前会先检索这些资料。", " knowledge bases. Shots are generated from retrieved material.")}
+              </small>
+              {bookSummary && (
+                <div className="agent-book-summary">
+                  <strong>{bookSummary.title}</strong>
+                  {bookSummary.synopsis && <p>{bookSummary.synopsis}</p>}
+                  {!!bookSummary.coreIdeas.length && (
+                    <ul>
+                      {bookSummary.coreIdeas.slice(0, 5).map((idea, index) => (
+                        <li key={index}>{idea}</li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              )}
+            </details>
+          )}
           <div className="agent-settings-row">
             <label>
               {t("分镜数量", "Number of panels")}
@@ -809,8 +956,8 @@ export default function AgentStudio(): React.JSX.Element {
                 }
               >
                 {Array.from(
-                  { length: comic ? 3 : motivation ? 6 : 20 },
-                  (_, index) => index + (comic || motivation ? 3 : 1),
+                  { length: comic ? 3 : book ? 25 : motivation ? 6 : 20 },
+                  (_, index) => index + (comic ? 3 : book ? 6 : motivation ? 3 : 1),
                 ).map((count) => (
                   <option key={count} value={count}>
                     {count} {comic ? t("格", "panels") : t("镜", "shots")}

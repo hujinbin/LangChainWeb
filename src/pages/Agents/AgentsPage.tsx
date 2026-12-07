@@ -276,6 +276,32 @@ export default function AgentsPage(): React.JSX.Element {
             </button>
           </div>
         </article>}
+        {(category === 'all' || category === 'video') && <article className="agent-preset life book">
+          <AgentArtwork kind="life" />
+          <div className="agent-preset-body">
+            <span className="agent-kicker">
+              <FiBookOpen /> {t("讲书视频智能体", "Book summary agent")}
+            </span>
+            <h2>{t("3分钟读一本书", "Read a Book in 3 Minutes")}</h2>
+            <p>
+              {t("把书籍原文存入知识库，自动归纳核心观点，生成约3分钟的插图、配音、字幕讲书短视频。", "Store a book in your knowledge base, summarize its key ideas and produce a three-minute narrated video with subtitles.")}
+            </p>
+            <div className="agent-tags">
+              <span>{t("书籍入库", "Book to knowledge base")}</span>
+              <span>{t("知识库归纳", "Knowledge-based summary")}</span>
+              <span>{t("3分钟讲书视频", "3-minute video")}</span>
+            </div>
+            <button
+              className="btn btn-primary"
+              type="button"
+              disabled={creating !== null}
+              onClick={() => beginCreate('book-summary')}
+            >
+              {creating === 'book-summary' ? t("正在创建…", "Creating…") : t("创建讲书作品", "Create book summary")}
+              <FiArrowUpRight />
+            </button>
+          </div>
+        </article>}
         {(category === 'all' || category === 'text') && <article className="agent-preset novel">
           <span className="agent-preset-novel-art" aria-hidden="true">
             <FiBookOpen />
@@ -357,6 +383,8 @@ export default function AgentsPage(): React.JSX.Element {
                   >
                     {project.agentId === 'cloud-comic' ? (
                       <FiCloud />
+                    ) : project.agentId === 'book-summary' ? (
+                      <FiBookOpen />
                     ) : (
                       <FiFilm />
                     )}
@@ -366,7 +394,9 @@ export default function AgentsPage(): React.JSX.Element {
                       ? t("云朵漫画", "Cloud Comic")
                       : project.agentId === 'motivation-quote'
                         ? t("励志短片", "Motivational Shorts")
-                        : t("人生副本", "Life Story")}
+                        : project.agentId === 'book-summary'
+                          ? t("3分钟读一本书", "Read a Book in 3 Minutes")
+                          : t("人生副本", "Life Story")}
                   </span>
                   <h3>{project.name}</h3>
                   <p>

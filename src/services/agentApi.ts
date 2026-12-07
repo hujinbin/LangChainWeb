@@ -4,6 +4,7 @@ import type { ApiError } from '../types/api';
 import type { AxiosResponse } from 'axios';
 import apiClient from './api';
 import type {
+  BookSummary,
   AgentCatalog,
   AgentExportFormat,
   AgentKind,
@@ -12,6 +13,27 @@ import type {
   AgentStatus,
   AgentUpdate,
 } from '../types/agent';
+
+export interface BookImportInput {
+  name?: string;
+  text: string;
+  datasetId?: string;
+}
+
+export interface BookImportResult {
+  datasetId: string;
+  documentId: string;
+  name: string;
+  chunkCount: number;
+  characterCount: number;
+  knowledgeBaseIds: string[];
+}
+
+export interface BookSummaryResult extends BookSummary {
+  documentId: string;
+  datasetId: string;
+  contextCharacters: number;
+}
 
 interface Envelope<T> {
   code: number;
@@ -118,6 +140,10 @@ export const agentAPI = {
     apiClient.get<Envelope<AgentProject>>(path(id), { signal }).then(unwrap),
   update: (id: string, data: AgentUpdate): Promise<AgentProject> =>
     apiClient.patch<Envelope<AgentProject>>(path(id), data).then(unwrap),
+  importBook: (id: string, data: BookImportInput): Promise<BookImportResult> =>
+    apiClient.post<Envelope<BookImportResult>>(`${path(id)}/book/import`, data, { timeout: 300000 }).then(unwrap),
+  summarizeBook: (id: string, data: { query?: string } = {}): Promise<BookSummaryResult> =>
+    apiClient.post<Envelope<BookSummaryResult>>(`${path(id)}/book/summarize`, data, { timeout: 300000 }).then(unwrap),
   design: (
     id: string,
     message: string,

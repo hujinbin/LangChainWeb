@@ -159,7 +159,7 @@ export function storyboardResultDraft(project: AgentProject): PublishingDraft | 
   );
   const title = publishableText(draft.title) || publishableText(project.name);
   const summary = publishableText(draft.summary);
-  if (project.agentId === 'life-story') {
+  if (project.agentId === 'life-story' || project.agentId === 'book-summary') {
     const video = media(project.output?.videoUrl);
     if (!video || !sceneResults.every(Boolean)) return null;
     return {

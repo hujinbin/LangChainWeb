@@ -32,6 +32,7 @@ type Tab = 'items' | 'videos' | 'sources' | 'picks';
 const AGENT_OPTIONS = [
   { value: 'cloud-comic', label: '云朵漫画' },
   { value: 'life-story', label: '人生副本' },
+  { value: 'book-summary', label: '3分钟读一本书' },
   { value: 'novel-writer', label: '小说创作' },
 ];
 

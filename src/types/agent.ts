@@ -1,4 +1,4 @@
-export type AgentKind = 'cloud-comic' | 'life-story' | 'motivation-quote';
+export type AgentKind = 'cloud-comic' | 'life-story' | 'motivation-quote' | 'book-summary';
 
 export interface AgentSettings {
   sceneCount: number;
@@ -68,6 +68,20 @@ export interface AgentOutput {
   height?: number;
 }
 
+export interface BookChapterSummary {
+  title: string;
+  summary: string;
+  narration: string;
+}
+
+export interface BookSummary {
+  title: string;
+  synopsis: string;
+  audience: string;
+  coreIdeas: string[];
+  chapters: BookChapterSummary[];
+}
+
 export interface AgentMessage {
   role: 'user' | 'assistant';
   content: string;
@@ -86,6 +100,9 @@ export interface AgentProject {
   results: AgentSceneResult[];
   job: AgentJob | null;
   output: AgentOutput;
+  knowledgeBaseIds?: string[];
+  rag?: { topK?: number };
+  bookSummary?: BookSummary | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -121,4 +138,9 @@ export interface AgentStatus {
 }
 
 export type AgentExportFormat = 'json' | 'markdown' | 'html' | 'zip';
-export type AgentUpdate = Pick<AgentProject, 'name' | 'brief' | 'settings'> & { draft?: AgentDraft | null; revision?: number };
+export type AgentUpdate = Pick<AgentProject, 'name' | 'brief' | 'settings'> & {
+  draft?: AgentDraft | null;
+  revision?: number;
+  knowledgeBaseIds?: string[];
+  rag?: { topK?: number };
+};

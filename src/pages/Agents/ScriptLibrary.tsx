@@ -212,7 +212,7 @@ export default function ScriptLibrary(): React.JSX.Element {
               <article className="character-card" key={script.id}>
                 <div className="character-card-body script-card-body">
                   <span className="script-agent-tag">
-                    {script.agentId === 'cloud-comic' ? '云朵漫画' : script.agentId === 'life-story' ? '人生副本' : script.agentId === 'motivation-quote' ? '励志短片' : '创作'}
+                    {script.agentId === 'cloud-comic' ? '云朵漫画' : script.agentId === 'life-story' ? '人生副本' : script.agentId === 'motivation-quote' ? '励志短片' : script.agentId === 'book-summary' ? '3分钟读一本书' : '创作'}
                   </span>
                   <h2>{script.name}</h2>
                   <p>{script.summary || script.title || '暂无摘要'}</p>
