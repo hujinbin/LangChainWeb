@@ -36,6 +36,7 @@ import type {
   AgentSettings,
 } from '../../types/agent';
 import { AgentMedia, errorMessage, isActive, statusLabel } from './AgentShared';
+import { isVideoProject } from './agentCategories';
 import './Agents.css';
 
 function wrapCanvasText(
@@ -713,7 +714,7 @@ export default function AgentStudio(): React.JSX.Element {
           >
             <FiFileText /> {scriptSaved ? t("已存入剧本库", "Saved to library") : t("存为剧本", "Save script")}
           </button>
-          {project.agentId === 'life-story' && !!project.results?.length && (
+          {isVideoProject(project) && !!project.results?.length && (
             <Link className="btn btn-default" to={`/agents/${project.id}/editor`}>
               <FiScissors /> {t("本机剪辑", "Edit video")}
             </Link>

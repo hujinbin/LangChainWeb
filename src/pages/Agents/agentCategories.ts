@@ -10,6 +10,16 @@ function outputCategory(value: unknown): OutputCategory | undefined {
   return value === 'text' || value === 'image' || value === 'video' ? value : undefined;
 }
 
+// Any project that produced video assets can be opened in the local editor,
+// including custom agents whose video capability comes from their workflow.
+export function isVideoProject(project: {
+  agentId?: string;
+  results?: Array<{ videoUrl?: string }>;
+}): boolean {
+  if (presetCategory(project.agentId || '') === 'video') return true;
+  return Boolean(project.results?.some((result) => result.videoUrl));
+}
+
 export function presetCategory(id: string, declared?: unknown): OutputCategory {
   const category = outputCategory(declared);
   if (category) return category;

@@ -142,3 +142,59 @@
   color: #7b8b82;
   font-weight: 500;
 }
+
+.topic-form-card select {
+  padding: 9px 12px;
+  border: 1px solid rgba(25, 59, 45, 0.18);
+  border-radius: 10px;
+  font: inherit;
+  color: #193b2d;
+  background: #fff;
+}
+
+.topic-report-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px;
+  border: 1px solid rgba(63, 107, 82, 0.2);
+  border-radius: 12px;
+  background: rgba(63, 107, 82, 0.06);
+}
+
+.topic-report-card strong {
+  color: #2f6b4b;
+  font-size: 14px;
+}
+
+.topic-report-card p,
+.topic-report-card small {
+  margin: 0;
+  color: #5d6f65;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.topic-report-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.topic-comments {
+  margin-top: 8px;
+  color: #5d6f65;
+  font-size: 13px;
+}
+
+.topic-comments summary {
+  color: #3f6b52;
+  cursor: pointer;
+}
+
+.topic-comments p {
+  margin: 6px 0 0;
+  padding-left: 10px;
+  border-left: 2px solid rgba(63, 107, 82, 0.2);
+  line-height: 1.6;
+}

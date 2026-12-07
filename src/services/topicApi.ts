@@ -1,5 +1,14 @@
 import apiClient from './api';
-import type { TopicItem, TopicPage, TopicPick, TopicSource } from '../types/topic';
+import type {
+  ReportToKnowledgeInput,
+  ReportToKnowledgeResult,
+  TopicItem,
+  TopicPage,
+  TopicPick,
+  TopicSource,
+  VideoImportInput,
+  VideoImportResult,
+} from '../types/topic';
 
 interface Envelope<T> {
   code: number;
@@ -33,8 +42,12 @@ export const topicAPI = {
       .then(unwrap),
   importTopics: (input: { name: string; text: string }): Promise<{ total: number; created: number }> =>
     apiClient.post<Envelope<{ total: number; created: number }>>(`${base}/import`, input).then(unwrap),
+  importVideos: (input: VideoImportInput): Promise<VideoImportResult> =>
+    apiClient.post<Envelope<VideoImportResult>>(`${base}/videos/import`, input, { timeout: 120000 }).then(unwrap),
+  reportToKnowledge: (input: ReportToKnowledgeInput): Promise<ReportToKnowledgeResult> =>
+    apiClient.post<Envelope<ReportToKnowledgeResult>>(`${base}/report-to-knowledge`, input, { timeout: 180000 }).then(unwrap),
   listItems: (
-    params: { page?: number; pageSize?: number; search?: string; sourceId?: string } = {},
+    params: { page?: number; pageSize?: number; search?: string; sourceId?: string; kind?: 'topic' | 'video' } = {},
     signal?: AbortSignal
   ): Promise<TopicPage<TopicItem>> =>
     apiClient.get<Envelope<TopicPage<TopicItem>>>(`${base}/items`, { params, signal }).then(unwrap),

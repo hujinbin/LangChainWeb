@@ -2,21 +2,32 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   FiArrowLeft,
+  FiBookOpen,
+  FiDatabase,
   FiExternalLink,
+  FiFileText,
   FiPlus,
   FiRefreshCw,
   FiRss,
   FiTrash2,
   FiTrendingUp,
+  FiVideo,
 } from 'react-icons/fi';
 import useAuthStore from '../../store/authStore';
 import { topicAPI } from '../../services/topicApi';
-import type { TopicItem, TopicPick, TopicSource } from '../../types/topic';
+import { listKnowledgeBases } from '../../services/knowledgeApi';
+import type { KnowledgeBase } from '../../types/knowledge';
+import type {
+  ReportToKnowledgeResult,
+  TopicItem,
+  TopicPick,
+  TopicSource,
+} from '../../types/topic';
 import { errorMessage } from './AgentShared';
 import './CharacterLibrary.css';
 import './TopicCenter.css';
 
-type Tab = 'items' | 'sources' | 'picks';
+type Tab = 'items' | 'videos' | 'sources' | 'picks';
 
 const AGENT_OPTIONS = [
   { value: 'cloud-comic', label: '云朵漫画' },
@@ -45,6 +56,11 @@ export default function TopicCenter(): React.JSX.Element {
   const [agentId, setAgentId] = useState('cloud-comic');
   const [sourceForm, setSourceForm] = useState({ name: '', url: '' });
   const [importForm, setImportForm] = useState({ name: '公众号导入', text: '' });
+  const [videoForm, setVideoForm] = useState({ name: '短视频情报采集', keyword: '', text: '' });
+  const [videos, setVideos] = useState<TopicItem[]>([]);
+  const [bases, setBases] = useState<KnowledgeBase[]>([]);
+  const [selectedBaseId, setSelectedBaseId] = useState('');
+  const [report, setReport] = useState<ReportToKnowledgeResult | null>(null);
   const [preview, setPreview] = useState<TopicPick | null>(null);
 
   const load = useCallback(
@@ -59,6 +75,15 @@ export default function TopicCenter(): React.JSX.Element {
             signal
           );
           if (!signal?.aborted) setItems(page.items);
+        } else if (tab === 'videos') {
+          const [page, knowledgeBases] = await Promise.all([
+            topicAPI.listItems({ page: 1, pageSize: 60, kind: 'video' }, signal),
+            listKnowledgeBases({}, { signal }),
+          ]);
+          if (!signal?.aborted) {
+            setVideos(page.items);
+            setBases(knowledgeBases);
+          }
         } else if (tab === 'sources') {
           const result = await topicAPI.listSources(signal);
           if (!signal?.aborted) setSources(result.items);
@@ -116,6 +141,57 @@ export default function TopicCenter(): React.JSX.Element {
       setNotice(`已导入 ${result.created} 条新主题，共 ${result.total} 条`);
       setTab('items');
       await load();
+    } catch (failure) {
+      setError(errorMessage(failure));
+    } finally {
+      setBusy('');
+    }
+  };
+
+  const importVideosData = async () => {
+    if (!videoForm.text.trim()) {
+      setError('请粘贴至少一条短视频 JSON 数据');
+      return;
+    }
+    setBusy('videos');
+    setError('');
+    try {
+      const result = await topicAPI.importVideos(videoForm);
+      setVideoForm({ ...videoForm, text: '' });
+      setNotice(`已采集 ${result.total} 条短视频，新增 ${result.created} 条`);
+      setReport(null);
+      await load();
+    } catch (failure) {
+      setError(errorMessage(failure));
+    } finally {
+      setBusy('');
+    }
+  };
+
+  const writeReport = async () => {
+    setBusy('report');
+    setError('');
+    try {
+      const result = await topicAPI.reportToKnowledge({
+        keyword: videoForm.keyword.trim() || undefined,
+        datasetId: selectedBaseId || undefined,
+      });
+      setReport(result);
+      setNotice(`已写入本地知识库：${result.name}（${result.itemCount} 条作品）`);
+    } catch (failure) {
+      setError(errorMessage(failure));
+    } finally {
+      setBusy('');
+    }
+  };
+
+  const writeScript = async (item: TopicItem) => {
+    setBusy(`script:${item.id}`);
+    setError('');
+    try {
+      const pick = await topicAPI.convertItem(item.id, 'life-story');
+      const result = await topicAPI.createProject(pick.id);
+      navigate(`/agents/${result.projectId}`);
     } catch (failure) {
       setError(errorMessage(failure));
     } finally {
@@ -194,7 +270,7 @@ export default function TopicCenter(): React.JSX.Element {
         <div>
           <div className="agent-eyebrow">TOPIC RADAR</div>
           <h1>情报台</h1>
-          <p>聚合 RSS 与公众号主题，一键转成云朵漫画、人生副本或小说的创作选题。</p>
+          <p>聚合 RSS、公众号与短视频情报，采集结果写入知识库，一键转成创作选题。</p>
         </div>
         <div className="character-heading-actions">
           <Link className="btn btn-default" to="/agents">
@@ -215,6 +291,9 @@ export default function TopicCenter(): React.JSX.Element {
           <div className="topic-tabs" role="tablist">
             <button type="button" role="tab" aria-selected={tab === 'items'} onClick={() => setTab('items')}>
               <FiTrendingUp /> 热点
+            </button>
+            <button type="button" role="tab" aria-selected={tab === 'videos'} onClick={() => setTab('videos')}>
+              <FiVideo /> 短视频情报
             </button>
             <button type="button" role="tab" aria-selected={tab === 'sources'} onClick={() => setTab('sources')}>
               <FiRss /> 来源
@@ -294,6 +373,107 @@ export default function TopicCenter(): React.JSX.Element {
                     </div>
                   </article>
                 ))}
+              </div>
+            </>
+          )}
+
+          {tab === 'videos' && (
+            <>
+              <div className="topic-forms">
+                <section className="topic-form-card">
+                  <h2><FiVideo /> 短视频采集</h2>
+                  <label>
+                    采集关键词
+                    <input value={videoForm.keyword} maxLength={100}
+                      onChange={(event) => setVideoForm({ ...videoForm, keyword: event.target.value })}
+                      placeholder="例如：聊斋改编" />
+                  </label>
+                  <label>
+                    粘贴作品与评论 JSON
+                    <textarea rows={8} value={videoForm.text}
+                      onChange={(event) => setVideoForm({ ...videoForm, text: event.target.value })}
+                      placeholder={'支持数组或 { data: { aweme_list: [...] } }，每条至少包含标题，可选 link、statistics、comments'} />
+                  </label>
+                  <small>仅解析你粘贴的本地数据，不会调用外部采集接口。</small>
+                  <button className="btn btn-primary" type="button" disabled={busy === 'videos'}
+                    onClick={() => void importVideosData()}>
+                    {busy === 'videos' ? '采集中…' : '开始采集'}
+                  </button>
+                </section>
+
+                <section className="topic-form-card">
+                  <h2><FiDatabase /> 写入知识库</h2>
+                  <label>
+                    目标知识库
+                    <select value={selectedBaseId} onChange={(event) => setSelectedBaseId(event.target.value)}>
+                      <option value="">自动创建「情报台研究报告」</option>
+                      {bases.map((base) => (
+                        <option key={base.id} value={base.id}>{base.name}</option>
+                      ))}
+                    </select>
+                  </label>
+                  <small>按当前关键词汇总作品、评论与选题，生成研究报告并同步建立检索索引。</small>
+                  <button className="btn btn-primary" type="button" disabled={busy === 'report'}
+                    onClick={() => void writeReport()}>
+                    {busy === 'report' ? '写入中…' : '写入知识库'}
+                  </button>
+                  {report && (
+                    <div className="topic-report-card">
+                      <strong>已写入本地知识库</strong>
+                      <p>关键词：{videoForm.keyword || '全部'} · 读取 {report.itemCount} 条作品 · {report.characters} 字</p>
+                      <div className="topic-report-actions">
+                        <Link className="btn btn-default" to={`/knowledge/${report.datasetId}`}>
+                          <FiBookOpen /> 阅读知识库报告
+                        </Link>
+                        <button className="btn btn-default" type="button" onClick={() =>
+                          setNotice(`文件位置：${bases.find((base) => base.id === report.datasetId)?.name || '情报台研究报告'} / ${report.name}`)}>
+                          <FiFileText /> 文件位置
+                        </button>
+                      </div>
+                      <small>{bases.find((base) => base.id === report.datasetId)?.name || '情报台研究报告'} / {report.name}</small>
+                    </div>
+                  )}
+                </section>
+              </div>
+
+              <div className="topic-list">
+                {videos.map((item) => (
+                  <article className="topic-item" key={item.id}>
+                    <div className="topic-item-main">
+                      <h2>{item.title}</h2>
+                      {item.summary && <p>{item.summary}</p>}
+                      <small>
+                        {item.keyword || item.sourceName}
+                        {item.metrics ? ` · 播放 ${item.metrics.plays || 0} · 点赞 ${item.metrics.likes || 0} · 评论 ${item.metrics.comments || 0}` : ''}
+                        {!!item.comments?.length && ` · 已抓取 ${item.comments.length} 条评论`}
+                        {item.link && (
+                          <a href={item.link} target="_blank" rel="noreferrer"><FiExternalLink /> 原作品</a>
+                        )}
+                      </small>
+                      {!!item.comments?.length && (
+                        <details className="topic-comments">
+                          <summary>观众评论 · {item.comments.length} 条</summary>
+                          {item.comments.slice(0, 20).map((comment, index) => (
+                            <p key={index}>{comment.author ? `${comment.author}：` : ''}{comment.text}</p>
+                          ))}
+                        </details>
+                      )}
+                    </div>
+                    <div className="topic-item-actions">
+                      <button className="btn btn-default" type="button" disabled={busy === item.id}
+                        onClick={() => void convert(item)}>
+                        转选题
+                      </button>
+                      <button className="btn btn-primary" type="button" disabled={busy === `script:${item.id}`}
+                        onClick={() => void writeScript(item)}>
+                        {busy === `script:${item.id}` ? '创建中…' : '以此写剧本'}
+                      </button>
+                    </div>
+                  </article>
+                ))}
+                {!loading && !videos.length && (
+                  <div className="character-empty"><p>还没有短视频数据，先粘贴 JSON 并开始采集。</p></div>
+                )}
               </div>
             </>
           )}
