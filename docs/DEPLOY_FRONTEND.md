@@ -39,6 +39,128 @@ npm run build
 
 将 `build/` 的全部内容放在网关的静态站点根目录。工作台位于 `/`，API 文档位于 `/docs`，代理商后台使用 `build/partner/` 对应的 `/partner/`。将公开 `/api/` 与 `/outputs/` 转发至业务后端，将 `/partner/api/` 和 `/partner/healthz` 转发至代理商服务并保留原始 Host（含端口）。客户域名应屏蔽 `/api/admin/` 与 `/api/partner-internal/`。为前端路由配置 SPA fallback 到 `index.html`。
 
+### 1.3 Apache 网关（宝塔）
+
+Apache 没有 `location` 的前缀匹配语义，代理商接口需要单独反代，并且不能被 SPA 回退改写。核心服务自身提供 `/partner/api/` 与 `/partner/healthz`，与业务 API 共用同一个上游，不需要额外进程。下面是宝塔站点配置（`<VirtualHost *:80>`）的等价写法，`DocumentRoot` 假设为 `/www/wwwroot/langchain`，其中存放了 `build/` 的全部内容。
+
+```apache
+<VirtualHost *:80>
+    ServerAdmin admin@langchain.leheavengame.com
+    DocumentRoot "/www/wwwroot/langchain"
+    ServerName 80.langchain.leheavengame.com
+    ServerAlias langchain.leheavengame.com
+    IncludeOptional /www/server/panel/vhost/apache/extension/langchain.leheavengame.com/*.conf
+    ErrorLog "/www/wwwlogs/langchain.leheavengame.com-error_log"
+    CustomLog "/www/wwwlogs/langchain.leheavengame.com-access_log" combined
+
+    # 公开业务 API。
+    ProxyPass /api/ http://127.0.0.1:3000/api/
+    ProxyPassReverse /api/ http://127.0.0.1:3000/api/
+
+    # 代理商工作台接口，由核心服务提供。只代理接口与健康检查，其余 /partner/ 路径由静态文件提供。
+    ProxyPass /partner/api/ http://127.0.0.1:3000/partner/api/
+    ProxyPassReverse /partner/api/ http://127.0.0.1:3000/partner/api/
+    ProxyPass /partner/healthz http://127.0.0.1:3000/partner/healthz
+    ProxyPassReverse /partner/healthz http://127.0.0.1:3000/partner/healthz
+
+    # 工作台入口与旧书签。
+    RedirectMatch 301 "^/partner$" "/partner/"
+    RedirectMatch 302 "^/admin/?$" "/partner/"
+    RedirectMatch 302 "^/admin\.html$" "/partner/"
+
+    # 工作台页面不带内容哈希，不缓存。
+    <LocationMatch "^/partner/">
+        Header always set Cache-Control "no-cache"
+        Header always set X-Content-Type-Options "nosniff"
+        Header always set Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; connect-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"
+    </LocationMatch>
+
+    # 核心服务按请求 Host 识别站点，必须保留原始 Host（含端口）。
+    # 放在上一段之后，接口路径的 no-store 才会覆盖页面的 no-cache。
+    <LocationMatch "^/partner/(api/|healthz)">
+        ProxyPreserveHost On
+        ProxySetHeader Host $http_host
+        ProxySetHeader X-Forwarded-Proto $scheme
+        Header always set Cache-Control "no-store, no-cache, must-revalidate"
+        Header always set Pragma "no-cache"
+    </LocationMatch>
+
+    # 运行时配置不缓存。
+    <LocationMatch "^/config\.js$">
+        Header always set Cache-Control "no-store, no-cache, must-revalidate"
+    </LocationMatch>
+
+    # 客户域名不暴露平台后台与服务间接口。
+    <LocationMatch "^/api/(admin|partner-internal)(/|$)">
+        Require all denied
+    </LocationMatch>
+
+    <Files ~ (\.user.ini|\.htaccess|\.git|\.env|\.svn|\.project|LICENSE|README.md)$>
+        Order allow,deny
+        Deny from all
+    </Files>
+
+    <Directory "/www/wwwroot/langchain">
+        SetOutputFilter DEFLATE
+        Options FollowSymLinks
+        AllowOverride All
+        Require all granted
+        DirectoryIndex index.html index.htm default.html default.htm
+
+        RewriteEngine On
+
+        # 代理商接口与健康检查不参与 SPA 回退，否则会返回主站 HTML。
+        RewriteCond %{REQUEST_URI} ^/partner/api/ [NC]
+        RewriteRule ^ - [L]
+
+        RewriteCond %{REQUEST_URI} ^/partner/healthz$ [NC]
+        RewriteRule ^ - [L]
+
+        RewriteCond %{REQUEST_URI} ^/api/ [NC]
+        RewriteRule ^ - [L]
+
+        # 工作台只提供自身静态文件，未知路径不回退主站。
+        RewriteCond %{REQUEST_URI} ^/partner/ [NC]
+        RewriteRule ^ - [L]
+
+        RewriteCond %{REQUEST_FILENAME} -f [OR]
+        RewriteCond %{REQUEST_FILENAME} -d
+        RewriteRule ^ - [L]
+
+        RewriteRule ^ index.html [L]
+    </Directory>
+</VirtualHost>
+```
+
+要点说明：
+
+- `ProxyPreserveHost On` 或 `ProxySetHeader Host $http_host` 必须保留。核心服务按请求 `Host` 还原站点域名，改写后会返回“网关未透传站点域名”。
+- `/partner/api/`、`/partner/healthz` 必须在 SPA 回退之前结束重写。否则网关会返回 `index.html`，页面拿到的是 HTML 而不是 JSON，登录与接口全部失效。
+- `/partner` 结尾的斜杠不能省略。`build/partner/index.html` 以 `./app.js`、`./console.css` 引用资源，只有在 `/partner/` 下才能正确解析。
+- HTTP 与 HTTPS 两个虚拟主机都要加同样的规则。宝塔的 `:443` 站点配置是独立文件，只改 `:80` 不会影响 HTTPS 访问。
+- `Header` 指令需要 `mod_headers`。若 Apache 未加载该模块，用宝塔的“软件商店 → Apache → 模块管理”启用，或用 `a2enmod headers`。
+
+核心服务侧需要配置会话密钥，并在平台后台登记站点域名、给账号分配角色 90 或 80：
+
+```bash
+# 至少 32 位随机值，可用 node -p "require('crypto').randomBytes(48).toString('hex')" 生成
+PARTNER_SESSION_SECRET=<工作台会话密钥>
+MULTI_SITE_ENABLED=1
+```
+
+`PARTNER_SESSION_SECRET` 缺失时工作台接口返回 503「代理商服务尚未配置」。多站点模式下，客户域名必须登记在「站点管理」中且状态为启用，否则接口返回 403「当前域名未登记或站点已停用」。
+
+网关改动完成后按下列顺序验收，任一环节返回 HTML 都说明改动没有生效：
+
+```bash
+curl -i http://127.0.0.1:3000/partner/healthz                    # 期望 200 JSON
+curl -i https://langchain.leheavengame.com/partner/healthz      # 期望 200 JSON
+curl -i https://langchain.leheavengame.com/partner/api/session  # 期望 401 JSON
+curl -i https://langchain.leheavengame.com/partner/             # 期望 200，且返回工作台 HTML
+```
+
+若前面挂了 CDN 或边缘缓存，需要为 `/partner/api/*`、`/partner/healthz`、`/config.js` 配置不缓存规则，并刷新这些路径的缓存，否则边缘仍会返回之前缓存的 HTML。
+
 ## 2. 运行时配置
 
 容器启动脚本会把环境变量写入 `/config.js`，页面加载时读取 `window.__JUE_CONFIG__`。修改 Compose 环境变量后执行 `docker compose up -d --no-build --force-recreate`，让新容器读取配置。
