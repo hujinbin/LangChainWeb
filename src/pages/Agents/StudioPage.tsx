@@ -126,7 +126,7 @@ export default function StudioPage(): React.JSX.Element {
               <article className="studio-card" key={project.id}>
                 <header>
                   <span className="script-agent-tag">
-                    {project.agentId === 'cloud-comic' ? '云朵漫画' : project.agentId === 'life-story' ? '人生副本' : project.agentId === 'motivation-quote' ? '励志短片' : project.agentId === 'book-summary' ? '3分钟读一本书' : '创作'}
+                    {project.agentId === 'cloud-comic' ? '云朵漫画' : project.agentId === 'life-story' ? '人生副本' : project.agentId === 'motivation-quote' ? '励志短片' : project.agentId === 'book-summary' ? '3分钟读一本书' : project.agentId === 'product-promo' ? '带货视频' : '创作'}
                   </span>
                   <h2>{project.name}</h2>
                   <small>

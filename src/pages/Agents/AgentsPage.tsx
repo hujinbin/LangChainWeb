@@ -9,6 +9,7 @@ import {
   FiFilm,
   FiPlus,
   FiRefreshCw,
+  FiShoppingBag,
   FiTrash2,
   FiFileText,
   FiTrendingUp,
@@ -302,6 +303,32 @@ export default function AgentsPage(): React.JSX.Element {
             </button>
           </div>
         </article>}
+        {(category === 'all' || category === 'video') && <article className="agent-preset life product">
+          <AgentArtwork kind="life" />
+          <div className="agent-preset-body">
+            <span className="agent-kicker">
+              <FiShoppingBag /> {t("带货视频智能体", "Product video agent")}
+            </span>
+            <h2>{t("3分钟带货视频", "Product Promo Video")}</h2>
+            <p>
+              {t("输入商品链接，自动提取商品图片和卖点，生成口播字幕并合成竖屏带货视频；不调用图像或视频生成模型。", "Paste a product link to extract images and selling points, then generate a vertical promo video with voiceover and subtitles—no image or video generation models.")}
+            </p>
+            <div className="agent-tags">
+              <span>{t("商品链接解析", "Product link parsing")}</span>
+              <span>{t("商品图成片", "Product images to video")}</span>
+              <span>{t("无需视频算力", "No video GPU")}</span>
+            </div>
+            <button
+              className="btn btn-primary"
+              type="button"
+              disabled={creating !== null}
+              onClick={() => beginCreate('product-promo')}
+            >
+              {creating === 'product-promo' ? t("正在创建…", "Creating…") : t("创建带货作品", "Create promo video")}
+              <FiArrowUpRight />
+            </button>
+          </div>
+        </article>}
         {(category === 'all' || category === 'text') && <article className="agent-preset novel">
           <span className="agent-preset-novel-art" aria-hidden="true">
             <FiBookOpen />
@@ -385,6 +412,8 @@ export default function AgentsPage(): React.JSX.Element {
                       <FiCloud />
                     ) : project.agentId === 'book-summary' ? (
                       <FiBookOpen />
+                    ) : project.agentId === 'product-promo' ? (
+                      <FiShoppingBag />
                     ) : (
                       <FiFilm />
                     )}
@@ -396,7 +425,9 @@ export default function AgentsPage(): React.JSX.Element {
                         ? t("励志短片", "Motivational Shorts")
                         : project.agentId === 'book-summary'
                           ? t("3分钟读一本书", "Read a Book in 3 Minutes")
-                          : t("人生副本", "Life Story")}
+                          : project.agentId === 'product-promo'
+                            ? t("带货视频", "Product Promo Video")
+                            : t("人生副本", "Life Story")}
                   </span>
                   <h3>{project.name}</h3>
                   <p>

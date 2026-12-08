@@ -33,6 +33,7 @@ const AGENT_OPTIONS = [
   { value: 'cloud-comic', label: '云朵漫画' },
   { value: 'life-story', label: '人生副本' },
   { value: 'book-summary', label: '3分钟读一本书' },
+  { value: 'product-promo', label: '带货视频' },
   { value: 'novel-writer', label: '小说创作' },
 ];
 

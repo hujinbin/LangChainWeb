@@ -29,6 +29,13 @@ export interface BookImportResult {
   knowledgeBaseIds: string[];
 }
 
+export interface ProductParseInput {
+  url: string;
+  prompt?: string;
+  name?: string;
+  images?: string[];
+}
+
 export interface BookSummaryResult extends BookSummary {
   documentId: string;
   datasetId: string;
@@ -144,6 +151,8 @@ export const agentAPI = {
     apiClient.post<Envelope<BookImportResult>>(`${path(id)}/book/import`, data, { timeout: 300000 }).then(unwrap),
   summarizeBook: (id: string, data: { query?: string } = {}): Promise<BookSummaryResult> =>
     apiClient.post<Envelope<BookSummaryResult>>(`${path(id)}/book/summarize`, data, { timeout: 300000 }).then(unwrap),
+  parseProduct: (id: string, data: ProductParseInput): Promise<AgentProject> =>
+    apiClient.post<Envelope<AgentProject>>(`${path(id)}/product/parse`, data, { timeout: 300000 }).then(unwrap),
   design: (
     id: string,
     message: string,

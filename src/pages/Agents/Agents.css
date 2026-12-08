@@ -1339,3 +1339,16 @@
 .agent-book-summary ul {
   padding-left: 18px;
 }
+.agent-product-images {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+.agent-product-images img {
+  width: 64px;
+  height: 64px;
+  border-radius: 8px;
+  object-fit: cover;
+  border: 1px solid var(--agent-line);
+}

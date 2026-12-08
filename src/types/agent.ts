@@ -1,4 +1,4 @@
-export type AgentKind = 'cloud-comic' | 'life-story' | 'motivation-quote' | 'book-summary';
+export type AgentKind = 'cloud-comic' | 'life-story' | 'motivation-quote' | 'book-summary' | 'product-promo';
 
 export interface AgentSettings {
   sceneCount: number;
@@ -20,6 +20,23 @@ export interface AgentScene {
   imagePrompt: string;
   videoPrompt: string;
   durationSeconds: number;
+  imageUrl?: string;
+  assetId?: string;
+}
+
+export interface ProductImage {
+  imageUrl: string;
+  assetId: string;
+  sourceUrl?: string;
+  index?: number;
+}
+
+export interface ProductInfo {
+  url: string;
+  title: string;
+  description: string;
+  price: string;
+  images: ProductImage[];
 }
 
 export interface AgentDraft {
@@ -103,6 +120,7 @@ export interface AgentProject {
   knowledgeBaseIds?: string[];
   rag?: { topK?: number };
   bookSummary?: BookSummary | null;
+  product?: ProductInfo | null;
   createdAt: string;
   updatedAt: string;
 }

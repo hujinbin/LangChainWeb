@@ -17,6 +17,7 @@ import {
   FiSend,
   FiFileText,
   FiScissors,
+  FiShoppingBag,
   FiSquare,
   FiUser,
   FiZap,
@@ -366,13 +367,18 @@ export default function AgentStudio(): React.JSX.Element {
   const [bookBases, setBookBases] = useState<KnowledgeBase[]>([]);
   const [bookSummary, setBookSummary] = useState<BookSummary | null>(null);
   const [bookBusy, setBookBusy] = useState('');
+  const [productUrl, setProductUrl] = useState('');
+  const [productPrompt, setProductPrompt] = useState('');
+  const [productImageUrls, setProductImageUrls] = useState('');
+  const [productBusy, setProductBusy] = useState(false);
   const designController = useRef<AbortController | null>(null);
   const sessionController = useRef<AbortController | null>(null);
   const active = project?.id === id && isActive(project.job?.status);
   const disabled = busy || active || exporting;
   const comic = project?.agentId === 'cloud-comic';
   const book = project?.agentId === 'book-summary';
-  const motivation = project?.agentId === 'motivation-quote' || book;
+  const product = project?.agentId === 'product-promo';
+  const motivation = project?.agentId === 'motivation-quote' || book || product;
   const designed =
     project?.job?.kind === 'design' && project.job.status === 'completed';
   const dirty = Boolean(
@@ -390,6 +396,7 @@ export default function AgentStudio(): React.JSX.Element {
     setBrief(value.brief);
     setBookSummary(value.bookSummary || null);
     setBookBaseId((value.knowledgeBaseIds || [])[0] || '');
+    setProductUrl(value.product?.url || '');
   }, []);
   useEffect(() => {
     if (!book || !loggedIn) return;
@@ -437,6 +444,30 @@ export default function AgentStudio(): React.JSX.Element {
       setError(errorMessage(failure));
     } finally {
       setBookBusy("");
+    }
+  };
+  const parseProduct = async () => {
+    const url = productUrl.trim();
+    if (!url) {
+      setError(t("请先填写商品链接", "Enter the product link first"));
+      return;
+    }
+    setProductBusy(true);
+    setError("");
+    setNotice("");
+    try {
+      const images = productImageUrls.split(/\r?\n/).map(line => line.trim()).filter(Boolean);
+      const updated = await agentAPI.parseProduct(id, {
+        url,
+        prompt: productPrompt.trim() || undefined,
+        images: images.length ? images : undefined,
+      });
+      apply(updated);
+      setNotice(t("商品已解析，带货脚本已生成，可以检查分镜后生成视频。", "Product parsed and script generated. Review the storyboard before generating the video."));
+    } catch (failure) {
+      setError(errorMessage(failure));
+    } finally {
+      setProductBusy(false);
     }
   };
   const load = useCallback(
@@ -841,9 +872,11 @@ export default function AgentStudio(): React.JSX.Element {
             <h2>{t("创作导演", "Story director")}</h2>
           </div>
           <label>
-            {book
-              ? t("想讲哪本书？重点讲什么？", "Which book, and what should the video focus on?")
-              : t("这次想讲什么故事？", "What story would you like to tell?")}
+            {product
+              ? t("这次带货想强调什么？", "What should this promo emphasize?")
+              : book
+                ? t("想讲哪本书？重点讲什么？", "Which book, and what should the video focus on?")
+                : t("这次想讲什么故事？", "What story would you like to tell?")}
             <textarea
               aria-label={t("创作主题", "Story idea")}
               rows={4}
@@ -853,7 +886,9 @@ export default function AgentStudio(): React.JSX.Element {
               placeholder={
                 comic
                   ? t("例如：周一上班，想认真工作的小云朵被各种小事打断，最后学会给自己喘口气。", "For example, on Monday a little cloud tries to work, gets interrupted and learns to pause.")
-                  : book
+                  : product
+                    ? t("例如：面向通勤人群，突出防水、轻便和多个颜色可选。", "For example: target commuters and highlight water resistance, light weight and several colors.")
+                    : book
                     ? t("例如：用3分钟讲清《沉思录》如何面对逆境，重点讲它对当下生活的启发。", "For example, explain in three minutes how Meditations deals with adversity and what it means today.")
                     : motivation
                     ? t("例如：坚持下去的意义。从想放弃的瞬间开始，用 6 段短片告诉正在努力的人，每一步都在靠近光。", "For example, the meaning of persistence: six scenes moving from wanting to quit toward hope and action.")
@@ -944,6 +979,71 @@ export default function AgentStudio(): React.JSX.Element {
               )}
             </details>
           )}
+          {product && (
+            <details className="agent-book-panel" open>
+              <summary>
+                <FiShoppingBag /> {t("商品链接与带货脚本", "Product link and promo script")}
+              </summary>
+              <label>
+                {t("商品链接", "Product link")}
+                <input
+                  value={productUrl}
+                  maxLength={2000}
+                  disabled={disabled}
+                  onChange={(event) => setProductUrl(event.target.value)}
+                  placeholder="https://..."
+                />
+              </label>
+              <label>
+                {t("带货要求", "Promo instructions")}
+                <textarea
+                  rows={3}
+                  value={productPrompt}
+                  maxLength={8000}
+                  disabled={disabled}
+                  onChange={(event) => setProductPrompt(event.target.value)}
+                  placeholder={t("例如：突出防水和轻便，适合通勤，不说夸张功效。", "For example: highlight water resistance and light weight for commuting, without exaggerated claims.")}
+                />
+              </label>
+              <label>
+                {t("补充图片链接（可选，每行一个）", "Additional image URLs (optional, one per line)")}
+                <textarea
+                  rows={2}
+                  value={productImageUrls}
+                  disabled={disabled}
+                  onChange={(event) => setProductImageUrls(event.target.value)}
+                  placeholder="https://cdn.example.com/1.jpg"
+                />
+              </label>
+              <div className="agent-book-actions">
+                <button
+                  className="btn btn-primary"
+                  type="button"
+                  disabled={disabled || productBusy}
+                  onClick={() => void parseProduct()}
+                >
+                  {productBusy ? t("解析并生成中…", "Parsing and generating…") : t("解析商品并生成脚本", "Parse product and generate script")}
+                </button>
+              </div>
+              {project?.product && (
+                <div className="agent-book-summary">
+                  <strong>{project.product.title}</strong>
+                  {project.product.price && <p>{t("价格", "Price")}：{project.product.price}</p>}
+                  {project.product.description && <p>{project.product.description}</p>}
+                  {!!project.product.images.length && (
+                    <div className="agent-product-images">
+                      {project.product.images.map((image) => (
+                        <AgentMedia key={image.assetId} url={image.imageUrl} alt={project.product?.title || t("商品图", "Product image")} />
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
+              <small>
+                {t("只使用抓取或补充的商品图片和文本模型生成脚本，不调用图像/视频生成模型。", "Only fetched or supplied product images and a text model are used—no image or video generation models.")}
+              </small>
+            </details>
+          )}
           <div className="agent-settings-row">
             <label>
               {t("分镜数量", "Number of panels")}
@@ -956,7 +1056,7 @@ export default function AgentStudio(): React.JSX.Element {
                 }
               >
                 {Array.from(
-                  { length: comic ? 3 : book ? 25 : motivation ? 6 : 20 },
+                  { length: comic ? 3 : book ? 25 : product ? 8 : motivation ? 6 : 20 },
                   (_, index) => index + (comic ? 3 : book ? 6 : motivation ? 3 : 1),
                 ).map((count) => (
                   <option key={count} value={count}>

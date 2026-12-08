@@ -146,3 +146,26 @@ test('正常JSON导出和ZIP导出保留附件内容', async () => {
   expect(requests.map((item) => item.params.format)).toEqual(['json', 'zip']);
   expect(requests[0]).toMatchObject({ responseType: 'blob', timeout: 180000 });
 });
+
+test('带货视频解析商品链接时携带提示词与补充图片', async () => {
+  const requests: InternalAxiosRequestConfig[] = [];
+  apiClient.defaults.adapter = async (config) => {
+    requests.push(config);
+    return response(config, { code: 200, data: { id: 'project-1', agentId: 'product-promo' } });
+  };
+  await agentAPI.parseProduct('project-1', {
+    url: 'https://shop.example/item',
+    prompt: '突出防水',
+    images: ['https://cdn.example.com/1.jpg'],
+  });
+  expect(requests[0]).toMatchObject({
+    method: 'post',
+    url: '/api/aiAgents/projects/project-1/product/parse',
+    timeout: 300000,
+  });
+  expect(JSON.parse(requests[0].data)).toEqual({
+    url: 'https://shop.example/item',
+    prompt: '突出防水',
+    images: ['https://cdn.example.com/1.jpg'],
+  });
+});
