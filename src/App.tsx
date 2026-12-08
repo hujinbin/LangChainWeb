@@ -49,7 +49,7 @@ import { BillingUsageInline } from './components/BillingUsage/BillingUsage';
 import WorkflowCreditsPage from './pages/WorkflowCredits/WorkflowCredits';
 import useAuthStore from './store/authStore';
 import { useSiteStore } from './store/siteStore';
-import { aiWorkflowAPI } from './services/api';
+import { aiWorkflowAPI, AUTH_SESSION_EXPIRED } from './services/api';
 import localStorageService from './services/localStorage';
 import { WORKFLOW_TEMPLATES } from './constants/workflowTemplates';
 import { SITE } from './config/site';
@@ -649,6 +649,16 @@ function Navigation() {
   );
 }
 
+function AuthExpiryRedirect() {
+  const navigate = useNavigate();
+  useEffect(() => {
+    const redirect = () => navigate('/login', { replace: true });
+    window.addEventListener(AUTH_SESSION_EXPIRED, redirect);
+    return () => window.removeEventListener(AUTH_SESSION_EXPIRED, redirect);
+  }, [navigate]);
+  return null;
+}
+
 // 登录页为独立全屏布局，不展示全局导航。
 function AppNavigation() {
   const { pathname } = useLocation();
@@ -667,6 +677,7 @@ export default function App() {
     return (
       <Router>
         <PageMetadata />
+        <AuthExpiryRedirect />
         <Routes>
           <Route path="/docs" element={<ApiDocs standalone />} />
           <Route path="*" element={
@@ -685,6 +696,7 @@ export default function App() {
   return (
     <Router>
       <PageMetadata />
+      <AuthExpiryRedirect />
       <div className="app-shell">
         <AppNavigation />
         <div className="app-content">

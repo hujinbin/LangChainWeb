@@ -154,7 +154,7 @@ export default function PartnerApp() {
         const status = error instanceof PartnerApiError ? error.status : 0;
         if (status === 401) setState({ kind: 'login' });
         else if ([0, 404, 502, 503, 504].includes(status)) {
-          setState({ kind: 'login', message: '暂时无法连接代理商服务。请稍后重试，或联系站点管理员检查接口配置。' });
+          setState({ kind: 'login', message: errorMessage(error) || '暂时无法连接代理商服务。请稍后重试，或联系站点管理员检查接口配置。' });
         } else setState({ kind: 'error', message: errorMessage(error) });
       }
     }

@@ -43,7 +43,10 @@ export async function api<T>(path: string, { method = 'GET', body, signal }: Api
   }
   let result: { code: number; msg?: string; data: T };
   try { result = await response.json(); }
-  catch { throw new PartnerApiError('后台暂时无法响应，请稍后重试。', response.status); }
+  catch {
+    // 网关把 /partner/api/* 回退成主站 HTML 时会返回 200，不能当成正常业务错误。
+    throw new PartnerApiError('后台接口未正确响应，请检查站点后台代理配置。', 0);
+  }
   if (!result || !response.ok || result.code !== 200) {
     throw new PartnerApiError(result?.msg || '请求未完成，请重试。', response.status);
   }

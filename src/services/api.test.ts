@@ -1,5 +1,6 @@
 import type { InternalAxiosRequestConfig } from 'axios';
 import type { GenerateWorkflowRequest } from '../types/workflow';
+import useAuthStore from '../store/authStore';
 import apiClient, {
   aiWorkflowAPI,
   workflowAPI,
@@ -14,7 +15,10 @@ const originalAdapter = apiClient.defaults.adapter;
 const mockResponse = (config: InternalAxiosRequestConfig, data: unknown) =>
   Promise.resolve({ data, status: 200, statusText: 'OK', headers: {}, config });
 
-beforeEach(() => localStorage.clear());
+beforeEach(() => {
+  localStorage.clear();
+  useAuthStore.getState().logout();
+});
 afterAll(() => {
   apiClient.defaults.adapter = originalAdapter;
 });
@@ -172,4 +176,38 @@ test('对话生成传递历史、当前画布与信号，并在调用前拒绝�
     } as unknown as Parameters<typeof aiWorkflowAPI.generateWorkflow>[0])
   ).rejects.toThrow('布尔值');
   expect(requests).toHaveLength(1);
+});
+
+test('服务端返回请先登录时清空本地登录状态', async () => {
+  useAuthStore.getState().login({ id: 'user-1' }, 'expired-token');
+  apiClient.defaults.adapter = (config) =>
+    mockResponse(config, { code: 400, msg: '请先登录' });
+  await expect(aiWorkflowAPI.list()).rejects.toMatchObject({ message: '请先登录' });
+  expect(useAuthStore.getState().isLoggedIn).toBe(false);
+  expect(localStorage.getItem('token')).toBeNull();
+  expect(localStorage.getItem('user')).toBeNull();
+});
+
+test('401 与未认证错误码清空登录状态，普通业务失败不清空', async () => {
+  useAuthStore.getState().login({ id: 'user-1' }, 'expired-token');
+  apiClient.defaults.adapter = (config) =>
+    Promise.reject({
+      isAxiosError: true,
+      config,
+      response: {
+        status: 401,
+        statusText: 'Unauthorized',
+        headers: {},
+        config,
+        data: { code: 0, errorCode: 'AI_KNOWLEDGE_UNAUTHENTICATED', msg: '请先登录' },
+      },
+    });
+  await expect(aiWorkflowAPI.list()).rejects.toThrow();
+  expect(useAuthStore.getState().isLoggedIn).toBe(false);
+
+  useAuthStore.getState().login({ id: 'user-1' }, 'valid-token');
+  apiClient.defaults.adapter = (config) =>
+    mockResponse(config, { code: 0, msg: '没有权限' });
+  await expect(aiWorkflowAPI.list()).rejects.toThrow('没有权限');
+  expect(useAuthStore.getState().isLoggedIn).toBe(true);
 });

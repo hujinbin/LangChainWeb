@@ -6,6 +6,7 @@ import {
 } from '../constants/nodeTypes';
 import { WORKFLOW_TIMEOUT } from '../constants';
 import { API_BASE_URL, SITE_ID } from '../config/runtime';
+import useAuthStore from '../store/authStore';
 import { asRecord, normalizeError } from '../types/api';
 import type { ApiEnvelope, ApiError, ErrorData } from '../types/api';
 import type { WorkflowBilling, WorkflowCredits, WorkflowCreditLedger, WorkflowCreditRedeemResult } from '../types/credits';
@@ -36,7 +37,23 @@ const apiClient = axios.create({
   },
 });
 export const WORKFLOW_CREDITS_CHANGED = 'workflow-credits-changed';
+export const AUTH_SESSION_EXPIRED = 'auth-session-expired';
 const notifyCreditChange = () => window.dispatchEvent(new Event(WORKFLOW_CREDITS_CHANGED));
+const SESSION_MESSAGES = ['请先登录', '登录失效，请重新登录', '请重新登录当前站点'];
+function isAuthFailure(status: number | undefined, value: unknown): boolean {
+  if (status === 401) return true;
+  const body = asRecord(value);
+  const message = typeof body.msg === 'string' ? body.msg : '';
+  const errorCode = typeof body.errorCode === 'string' ? body.errorCode : '';
+  const code = typeof body.code === 'number' ? body.code : Number(body.code);
+  return SESSION_MESSAGES.includes(message) || code === 401 || /_UNAUTHENTICATED$/.test(errorCode);
+}
+function notifyAuthExpired() {
+  const auth = useAuthStore.getState();
+  if (!auth.isLoggedIn && !auth.token) return;
+  auth.logout();
+  window.dispatchEvent(new Event(AUTH_SESSION_EXPIRED));
+}
 
 apiClient.interceptors.request.use((config) => {
   const token = localStorage.getItem('token');
@@ -47,10 +64,14 @@ apiClient.interceptors.request.use((config) => {
   return config;
 });
 apiClient.interceptors.response.use(
-  (response) => response,
+  (response) => {
+    if (isAuthFailure(response.status, response.data)) notifyAuthExpired();
+    return response;
+  },
   (value: unknown) => {
     const error = normalizeError(value);
     if (error.response?.data?.msg) error.message = error.response.data.msg;
+    if (isAuthFailure(error.response?.status, error.response?.data)) notifyAuthExpired();
     return Promise.reject(error);
   }
 );

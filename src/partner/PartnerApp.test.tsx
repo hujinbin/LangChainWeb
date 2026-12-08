@@ -46,3 +46,14 @@ test('接口离线时登录表单和公开文档仍可打开', async () => {
   expect(screen.getByRole('link', { name: /API 文档/ })).toHaveAttribute('href', '/docs');
   await waitFor(() => expect(document.title).toBe('代理商登录 · 织流'));
 });
+
+test('后台接口返回 HTML 时提示代理配置而不是整页错误', async () => {
+  global.fetch = jest.fn(() => Promise.resolve({
+    status: 200,
+    ok: true,
+    json: async () => { throw new Error('Unexpected token <'); },
+  } as unknown as Response));
+  render(<PartnerApp />);
+  expect(await screen.findByRole('heading', { name: '代理商登录' })).toBeInTheDocument();
+  expect(screen.getByRole('alert')).toHaveTextContent('后台接口未正确响应');
+});
