@@ -33,6 +33,8 @@ export interface ProductParseInput {
   url: string;
   prompt?: string;
   name?: string;
+  description?: string;
+  price?: string;
   images?: string[];
 }
 
@@ -153,6 +155,13 @@ export const agentAPI = {
     apiClient.post<Envelope<BookSummaryResult>>(`${path(id)}/book/summarize`, data, { timeout: 300000 }).then(unwrap),
   parseProduct: (id: string, data: ProductParseInput): Promise<AgentProject> =>
     apiClient.post<Envelope<AgentProject>>(`${path(id)}/product/parse`, data, { timeout: 300000 }).then(unwrap),
+  uploadPresenter: (id: string, file: File): Promise<AgentProject> => {
+    const form = new FormData();
+    form.append('file', file);
+    return apiClient
+      .post<Envelope<AgentProject>>(`${path(id)}/presenter`, form, { timeout: 120000 })
+      .then(unwrap);
+  },
   design: (
     id: string,
     message: string,

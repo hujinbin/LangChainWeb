@@ -371,6 +371,7 @@ export default function AgentStudio(): React.JSX.Element {
   const [productPrompt, setProductPrompt] = useState('');
   const [productImageUrls, setProductImageUrls] = useState('');
   const [productBusy, setProductBusy] = useState(false);
+  const [presenterBusy, setPresenterBusy] = useState(false);
   const designController = useRef<AbortController | null>(null);
   const sessionController = useRef<AbortController | null>(null);
   const active = project?.id === id && isActive(project.job?.status);
@@ -468,6 +469,28 @@ export default function AgentStudio(): React.JSX.Element {
       setError(errorMessage(failure));
     } finally {
       setProductBusy(false);
+    }
+  };
+  const uploadPresenter = async (file: File) => {
+    if (!file) return;
+    if (!/^image\/(png|jpe?g|webp)$/i.test(file.type)) {
+      setError(t("数字人形象照仅支持 JPG、PNG 或 WebP", "Presenter photos must be JPG, PNG or WebP"));
+      return;
+    }
+    if (file.size > 8 * 1024 * 1024) {
+      setError(t("数字人形象照不能超过 8MB", "Presenter photo must be under 8MB"));
+      return;
+    }
+    setPresenterBusy(true);
+    setError("");
+    setNotice("");
+    try {
+      apply(await agentAPI.uploadPresenter(id, file));
+      setNotice(t("数字人形象已保存，生成视频时会用它做讲解画面。", "Presenter saved. It will be used for the talking-head video."));
+    } catch (failure) {
+      setError(errorMessage(failure));
+    } finally {
+      setPresenterBusy(false);
     }
   };
   const load = useCallback(
@@ -618,6 +641,10 @@ export default function AgentStudio(): React.JSX.Element {
   const run = async (sceneId?: string) => {
     const session = sessionController.current;
     if (!session || session.signal.aborted) return;
+    if (product && !project?.presenter?.assetId) {
+      setError(t("请先上传一张数字人形象照，再生成带货视频", "Upload a presenter photo before generating the promo video"));
+      return;
+    }
     setBusy(true);
     setError('');
     setNotice('');
@@ -982,8 +1009,40 @@ export default function AgentStudio(): React.JSX.Element {
           {product && (
             <details className="agent-book-panel" open>
               <summary>
-                <FiShoppingBag /> {t("商品链接与带货脚本", "Product link and promo script")}
+                <FiShoppingBag /> {t("数字人与商品链接", "Presenter and product link")}
               </summary>
+              <div className="agent-presenter">
+                <div>
+                  <strong>{t("数字人形象", "Presenter photo")}</strong>
+                  <small>
+                    {t("上传一张正面人像照，合成时会做缓慢推近并叠加商品卡和字幕；全程不调用图像或视频生成模型。", "Upload a front-facing photo. The video slowly pushes in on it and overlays product cards and subtitles—no image or video models are called.")}
+                  </small>
+                </div>
+                <div className="agent-presenter-preview">
+                  {project?.presenter?.imageUrl && (
+                    <AgentMedia url={project.presenter.imageUrl} alt={project.presenter.name || t("数字人形象", "Presenter")} />
+                  )}
+                  <label className={`btn ${project?.presenter?.imageUrl ? "btn-default" : "btn-primary"}`}>
+                    {presenterBusy
+                      ? t("上传中…", "Uploading…")
+                      : project?.presenter?.imageUrl
+                        ? t("更换形象照", "Replace photo")
+                        : t("上传数字人形象照", "Upload presenter photo")}
+                    <input
+                      type="file"
+                      accept="image/png,image/jpeg,image/webp"
+                      hidden
+                      disabled={disabled || presenterBusy}
+                      onChange={(event) => {
+                        const input = event.currentTarget;
+                        const file = input.files && input.files[0];
+                        input.value = "";
+                        if (file) void uploadPresenter(file);
+                      }}
+                    />
+                  </label>
+                </div>
+              </div>
               <label>
                 {t("商品链接", "Product link")}
                 <input
@@ -1040,7 +1099,7 @@ export default function AgentStudio(): React.JSX.Element {
                 </div>
               )}
               <small>
-                {t("只使用抓取或补充的商品图片和文本模型生成脚本，不调用图像/视频生成模型。", "Only fetched or supplied product images and a text model are used—no image or video generation models.")}
+                {t("可直接粘贴快手商品分享文案，会自动提取其中的链接。只使用商品图片、数字人形象和文本模型，不调用图像或视频生成模型。", "Paste a Kuaishou share text and the link is extracted automatically. Only product images, the presenter photo and a text model are used—no image or video generation models.")}
               </small>
             </details>
           )}

@@ -121,6 +121,7 @@ export interface AgentProject {
   rag?: { topK?: number };
   bookSummary?: BookSummary | null;
   product?: ProductInfo | null;
+  presenter?: { assetId: string; imageUrl: string; sourceUrl?: string; name?: string } | null;
   createdAt: string;
   updatedAt: string;
 }

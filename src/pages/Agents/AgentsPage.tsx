@@ -307,15 +307,15 @@ export default function AgentsPage(): React.JSX.Element {
           <AgentArtwork kind="life" />
           <div className="agent-preset-body">
             <span className="agent-kicker">
-              <FiShoppingBag /> {t("带货视频智能体", "Product video agent")}
+              <FiShoppingBag /> {t("数字人带货智能体", "Digital human product agent")}
             </span>
-            <h2>{t("3分钟带货视频", "Product Promo Video")}</h2>
+            <h2>{t("数字人带货视频", "Digital Human Promo")}</h2>
             <p>
-              {t("输入商品链接，自动提取商品图片和卖点，生成口播字幕并合成竖屏带货视频；不调用图像或视频生成模型。", "Paste a product link to extract images and selling points, then generate a vertical promo video with voiceover and subtitles—no image or video generation models.")}
+              {t("粘贴快手商品链接或分享文案，自动提取商品图和卖点；用一张数字人形象照合成竖屏讲解视频，带配音和字幕，全程不调用视频生成算力。", "Paste a Kuaishou product link or share text to extract images and selling points, then compose a vertical talking-head video with voiceover and subtitles from one presenter photo—no video generation GPU.")}
             </p>
             <div className="agent-tags">
               <span>{t("商品链接解析", "Product link parsing")}</span>
-              <span>{t("商品图成片", "Product images to video")}</span>
+              <span>{t("数字人形象", "Presenter photo")}</span>
               <span>{t("无需视频算力", "No video GPU")}</span>
             </div>
             <button
@@ -324,7 +324,7 @@ export default function AgentsPage(): React.JSX.Element {
               disabled={creating !== null}
               onClick={() => beginCreate('product-promo')}
             >
-              {creating === 'product-promo' ? t("正在创建…", "Creating…") : t("创建带货作品", "Create promo video")}
+              {creating === 'product-promo' ? t("正在创建…", "Creating…") : t("创建数字人带货作品", "Create digital human promo")}
               <FiArrowUpRight />
             </button>
           </div>
